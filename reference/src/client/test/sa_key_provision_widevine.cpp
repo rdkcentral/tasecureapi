@@ -286,7 +286,7 @@ namespace {
 		
 	createParameters(parameters,SA_SPECIFICATION_MAJOR);
         sa_status status = sa_key_provision_ta(WIDEVINE_OEM_PROVISIONING, wvProvision,
-           sizeof(wvProvision), parameters);
+           sizeof(*wvProvision), parameters);
         ASSERT_EQ(status, SA_STATUS_OK);
 
         if (nullptr != wvProvision->oemDevicePrivateKey){

@@ -447,22 +447,14 @@ static sa_status ta_invoke_key_provision(
         INFO("ta_key_type: %d", ta_key_type);
      }
 
-     // Cache params[1] to prevent Time-of-check Time-of-use errors on shared memory.
+     // ta_sa_key_provision caches the provisioning object to prevent Time-of-check Time-of-use errors.
+     const void*  ProvisioningObject = params[1].mem_ref;
      const size_t ProvisioningObjectLen = params[1].mem_ref_size;
-     void* ProvisioningObject = memory_secure_alloc(ProvisioningObjectLen);
-     if (ProvisioningObject == NULL) {
-         ERROR("memory_secure_alloc failed");
-         return SA_STATUS_INTERNAL_ERROR;
-     }
 
-     memcpy(ProvisioningObject, params[1].mem_ref, ProvisioningObjectLen);
      sa_status status = ta_sa_key_provision(ta_key_type, ProvisioningObject,
          ProvisioningObjectLen, parameters, context->client, uuid);
-     memory_memset_unoptimizable(ProvisioningObject, 0, ProvisioningObjectLen);
-     memory_secure_free(ProvisioningObject);
      if (SA_STATUS_OK != status) {
          ERROR("ta_sa_key_provision failed");
-	 return status;
      }
 
      return status;
