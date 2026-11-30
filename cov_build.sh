@@ -39,6 +39,7 @@ for version in 3 1.1.1w 1.0.2u; do
         cmake -S "$repo_dir/reference" -B "$build_dir" \
             -G "Unix Makefiles" \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_FLAGS="${CFLAGS:-} -Wno-error=stringop-truncation" \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DOPENSSL_INCLUDE_DIR="$openssl_include" \
             -DOPENSSL_CRYPTO_LIBRARY="$openssl_lib/libcrypto.$library_suffix" \
