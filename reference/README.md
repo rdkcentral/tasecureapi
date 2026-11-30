@@ -112,6 +112,61 @@ Build reference implementation and unit tests
 cmake --build cmake-build
 ```
 
+### Native Build for Coverity
+
+From the repository root, run the following in Ubuntu/Debian or the
+`ghcr.io/rdkcentral/docker-rdk-ci:latest` container:
+
+```sh
+sh -e build_dependencies.sh
+sh -e cov_build.sh
+```
+
+Dependency installation requires root or passwordless sudo and package repository
+access. CMake also needs access to GitHub to fetch the pinned GoogleTest version.
+The environment must provide OpenSSL 3 development libraries. Dependency setup
+also fetches OpenSSL 1.0.2u and 1.1.1w from the official repository, verifies their
+pinned commit IDs, and builds static libraries under `build/coverity-deps`. These
+end-of-life versions are isolated build-only dependencies for analyzing legacy
+code; they do not replace system OpenSSL and must not be deployed in production.
+
+The build script compiles six configurations: OpenSSL 3, 1.1.1w, and 1.0.2u, each
+with SVP OFF and ON. This includes SVP source files, OpenSSL engine and provider
+implementations, and version-specific compatibility code. Each configuration has
+its own directory under `reference/cmake-build-coverity/openssl-<version>/svp-<mode>`.
+All builds include the unit-test binaries and enable SoC key tests, but do not run
+tests. Documentation and clang-tidy are disabled. Every invocation performs a clean
+rebuild so Coverity can capture compilation even after a previous build. Building
+the legacy dependencies and six configurations increases native CI build time.
+Set `CMAKE_BUILD_PARALLEL_LEVEL` to override the default of two parallel build jobs.
+
+Each configuration exports `compile_commands.json`. After all builds succeed, the
+script compares their combined source list with all tracked `.c`, `.cc`, `.cpp`,
+and `.cxx` files, failing if any are missing. The `native-build-coverage` workflow
+artifact contains these databases and the tracked, compiled, and uncompiled source
+lists. This verifies build inclusion, not successful Coverity analysis: headers are
+analyzed through their including source files, and inactive platform or other
+preprocessor branches still depend on the selected build configurations. Markdown,
+shell scripts, and workflow YAML are not analyzed by this C/C++ capture process.
+
+The [native build workflow](../.github/workflows/native_full_build.yml) runs these
+scripts to provide publicly visible compilation logs. It does not run Coverity:
+RDKCentral full and incremental scans are managed by RDKM through webhooks and
+Jenkins. Dependency setup should run before capture; `sh -e cov_build.sh` is the
+component build command to supply to RDKM. The capture must wrap the entire script,
+including all six configurations. Ask RDKM to check emitted translation units,
+capture warnings, and analysis exclusions against the source lists, and confirm
+that production and test sources from all configurations are included.
+
+After the native workflow succeeds, merge the workflow and scripts into both
+`develop` and `main`, then raise a CMFSUPPORT ticket requesting Coverity integration.
+Include the repository, branches, workflow, and build commands. RDKM must enable
+the scans; adding these files alone does not activate them. Full-scan results are
+published on the designated wiki page, and new incremental findings are posted to
+pull requests.
+
+### Running Tests
+
 Run unit test suite
 
 ```
