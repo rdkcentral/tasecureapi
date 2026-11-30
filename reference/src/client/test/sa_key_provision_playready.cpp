@@ -284,7 +284,7 @@ namespace {
      ASSERT_NE(nullptr, parameters);
      createParameters(parameters,SA_SPECIFICATION_MAJOR);
      sa_status status = sa_key_provision_ta(PLAYREADY_MODEL_PROVISIONING,
-        prProvision, sizeof(prProvision), parameters);
+        prProvision, sizeof(*prProvision), parameters);
      ASSERT_EQ(status, SA_STATUS_OK);
 
      if (nullptr != prProvision->privateKey){

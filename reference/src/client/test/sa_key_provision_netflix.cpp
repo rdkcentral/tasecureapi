@@ -490,7 +490,7 @@ namespace {
 	createParameters(parameters,SA_SPECIFICATION_MAJOR);
 
         sa_status status = sa_key_provision_ta(NETFLIX_PROVISIONING,
-          nflxProvision, sizeof(nflxProvision), parameters);
+          nflxProvision, sizeof(*nflxProvision), parameters);
         ASSERT_EQ(status, SA_STATUS_OK);
 
         if (nullptr != nflxProvision->encryptionKey){
