@@ -62,10 +62,10 @@ namespace {
         return result;
     }
 
-    // Returns a random odd number of exactly bits bits.
-    std::shared_ptr<BIGNUM> odd_bn(int bits) {
+    // Returns a random odd number of exactly bits_number bits.
+    std::shared_ptr<BIGNUM> odd_bn(int bits_number) {
         std::shared_ptr<BIGNUM> bn(BN_new(), BN_free);
-        if (bn == nullptr || BN_rand(bn.get(), bits, BN_RAND_TOP_ONE, BN_RAND_BOTTOM_ODD) != 1)
+        if (bn == nullptr || BN_rand(bn.get(), bits_number, BN_RAND_TOP_ONE, BN_RAND_BOTTOM_ODD) != 1)
             return nullptr;
 
         return bn;
