@@ -439,11 +439,17 @@ static sa_status ta_invoke_key_provision(
 
      sa_key_type_ta ta_key_type = (sa_key_type_ta)ULONG_MAX;
      if (CHECK_TA_PARAM_IN(param_types[3])) {
-        if (params[3].mem_ref == NULL || params[3].mem_ref_size == 0) {
+        if (params[3].mem_ref == NULL) {
             ERROR("NULL params[3].mem_ref");
             return SA_STATUS_NULL_PARAMETER;
         }
-        ta_key_type = *(int*)(params[3].mem_ref);
+
+        if (params[3].mem_ref_size != sizeof(sa_key_type_ta)) {
+            ERROR("Invalid params[3].mem_ref_size");
+            return SA_STATUS_INVALID_PARAMETER;
+        }
+
+        memcpy(&ta_key_type, params[3].mem_ref, sizeof(sa_key_type_ta));
         INFO("ta_key_type: %d", ta_key_type);
      }
 
