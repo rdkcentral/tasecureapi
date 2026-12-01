@@ -315,6 +315,12 @@ static sa_status provision_copy_buffer(const provision_buffer_t* provision_buffe
         return SA_STATUS_NULL_PARAMETER;
     }
 
+    // The pointer comes from the caller. Check the complete range before the copy reads it.
+    if (!memory_is_valid_clear(*provision_buffer->buffer, provision_buffer->length)) {
+        ERROR("memory_is_valid_clear failed");
+        return SA_STATUS_INVALID_PARAMETER;
+    }
+
     void* copy = memory_secure_alloc(provision_buffer->length);
     if (copy == NULL) {
         ERROR("memory_secure_alloc failed");
