@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2025 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,6 +25,7 @@
 #include "rights.h"
 #include "soc_key_container.h"
 #include "ta_sa.h"
+#include <string.h>
 
 
 sa_status ta_sa_key_provision_widevine(
@@ -247,28 +248,96 @@ sa_status ta_sa_key_provision_netflix(
     return status;      
 }
 
-sa_status ta_sa_key_provision(
+#define PROVISION_MAX_BUFFERS 4
+
+// A buffer that a provisioning object references through a pointer and a length.
+typedef struct {
+    void** buffer;
+    unsigned int length;
+} provision_buffer_t;
+
+static size_t provision_object_size(sa_key_type_ta ta_key_type) {
+    switch (ta_key_type) {
+        case WIDEVINE_OEM_PROVISIONING:
+            return sizeof(WidevineOemProvisioning);
+
+        case PLAYREADY_MODEL_PROVISIONING:
+            return sizeof(PlayReadyProvisioning);
+
+        case NETFLIX_PROVISIONING:
+            return sizeof(NetflixProvisioning);
+
+        default:
+            return 0;
+    }
+}
+
+// Lists the referenced buffers of a provisioning object. The object must be at least
+// provision_object_size(ta_key_type) bytes. Returns the number of buffers.
+static size_t provision_get_buffers(
+    sa_key_type_ta ta_key_type,
+    void* object,
+    provision_buffer_t buffers[PROVISION_MAX_BUFFERS]) {
+
+    switch (ta_key_type) {
+        case WIDEVINE_OEM_PROVISIONING: {
+            WidevineOemProvisioning* widevine = object;
+            buffers[0] = (provision_buffer_t) {&widevine->oemDevicePrivateKey, widevine->oemDevicePrivateKeyLength};
+            buffers[1] = (provision_buffer_t) {&widevine->oemDeviceCertificate, widevine->oemDeviceCertificateLength};
+            return 2;
+        }
+
+        case PLAYREADY_MODEL_PROVISIONING: {
+            PlayReadyProvisioning* playready = object;
+            buffers[0] = (provision_buffer_t) {&playready->privateKey, playready->privateKeyLength};
+            buffers[1] = (provision_buffer_t) {&playready->modelCertificate, playready->modelCertificateLength};
+            return 2;
+        }
+
+        case NETFLIX_PROVISIONING: {
+            NetflixProvisioning* netflix = object;
+            buffers[0] = (provision_buffer_t) {&netflix->encryptionKey, netflix->encryptionKeyLength};
+            buffers[1] = (provision_buffer_t) {&netflix->hmacKey, netflix->hmacKeyLength};
+            buffers[2] = (provision_buffer_t) {&netflix->wrappingKey, netflix->wrappingKeyLength};
+            buffers[3] = (provision_buffer_t) {&netflix->esnContainer, netflix->esnContainerLength};
+            return 4;
+        }
+
+        default:
+            return 0;
+    }
+}
+
+// Replaces the caller pointer with a pointer to a secure copy of the buffer.
+static sa_status provision_copy_buffer(const provision_buffer_t* provision_buffer) {
+    if (*provision_buffer->buffer == NULL || provision_buffer->length == 0) {
+        ERROR("NULL or empty provisioning buffer");
+        return SA_STATUS_NULL_PARAMETER;
+    }
+
+    // The pointer comes from the caller. Check the complete range before the copy reads it.
+    if (!memory_is_valid_clear(*provision_buffer->buffer, provision_buffer->length)) {
+        ERROR("memory_is_valid_clear failed");
+        return SA_STATUS_INVALID_PARAMETER;
+    }
+
+    void* copy = memory_secure_alloc(provision_buffer->length);
+    if (copy == NULL) {
+        ERROR("memory_secure_alloc failed");
+        return SA_STATUS_INTERNAL_ERROR;
+    }
+
+    memcpy(copy, *provision_buffer->buffer, provision_buffer->length);
+    *provision_buffer->buffer = copy;
+    return SA_STATUS_OK;
+}
+
+static sa_status ta_sa_key_provision_dispatch(
     sa_key_type_ta ta_key_type,
     const void* in,
-    const size_t in_length,
     const void* parameters,
     ta_client client_slot,
     const sa_uuid* caller_uuid) {
-
-    if (in == NULL || in_length == 0) {
-        ERROR("NULL in");
-        return SA_STATUS_NULL_PARAMETER;
-    }
-
-    if (in_length <= 0) {
-        ERROR("Invalid in_length");
-        return SA_STATUS_INVALID_KEY_FORMAT;
-    }
-
-    if (caller_uuid == NULL) {
-        ERROR("NULL caller_uuid");
-        return SA_STATUS_NULL_PARAMETER;
-    }
 
     sa_status status = SA_STATUS_OK;
     client_store_t* client_store = client_store_global();
@@ -299,5 +368,74 @@ sa_status ta_sa_key_provision(
 
     client_store_release(client_store, client_slot, client, caller_uuid);
 
+    return status;
+}
+
+sa_status ta_sa_key_provision(
+    sa_key_type_ta ta_key_type,
+    const void* in,
+    const size_t in_length,
+    const void* parameters,
+    ta_client client_slot,
+    const sa_uuid* caller_uuid) {
+
+    if (in == NULL || in_length == 0) {
+        ERROR("NULL in");
+        return SA_STATUS_NULL_PARAMETER;
+    }
+
+    if (in_length <= 0) {
+        ERROR("Invalid in_length");
+        return SA_STATUS_INVALID_KEY_FORMAT;
+    }
+
+    if (caller_uuid == NULL) {
+        ERROR("NULL caller_uuid");
+        return SA_STATUS_NULL_PARAMETER;
+    }
+
+    const size_t required_length = provision_object_size(ta_key_type);
+    if (required_length == 0) {
+        ERROR("unknown key provisioning type");
+        return SA_STATUS_INVALID_PARAMETER;
+    }
+
+    if (in_length < required_length) {
+        ERROR("in_length is too small for the provisioning type");
+        return SA_STATUS_INVALID_PARAMETER;
+    }
+
+    // Cache the provisioning object to prevent Time-of-check Time-of-use errors on shared memory.
+    void* object = memory_secure_alloc(in_length);
+    if (object == NULL) {
+        ERROR("memory_secure_alloc failed");
+        return SA_STATUS_INTERNAL_ERROR;
+    }
+
+    memcpy(object, in, in_length);
+
+    // The cached object still points to caller memory. Cache the referenced buffers too.
+    provision_buffer_t buffers[PROVISION_MAX_BUFFERS];
+    const size_t buffers_count = provision_get_buffers(ta_key_type, object, buffers);
+    size_t copied_count = 0;
+    sa_status status = SA_STATUS_OK;
+    for (; copied_count < buffers_count; copied_count++) {
+        status = provision_copy_buffer(&buffers[copied_count]);
+        if (status != SA_STATUS_OK) {
+            break;
+        }
+    }
+
+    if (status == SA_STATUS_OK) {
+        status = ta_sa_key_provision_dispatch(ta_key_type, object, parameters, client_slot, caller_uuid);
+    }
+
+    for (size_t i = 0; i < copied_count; i++) {
+        memory_memset_unoptimizable(*buffers[i].buffer, 0, buffers[i].length);
+        memory_secure_free(*buffers[i].buffer);
+    }
+
+    memory_memset_unoptimizable(object, 0, in_length);
+    memory_secure_free(object);
     return status;
 }
