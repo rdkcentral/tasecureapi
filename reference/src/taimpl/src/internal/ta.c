@@ -1826,8 +1826,9 @@ static sa_status ta_invoke_process_common_encryption(
     sa_sample sample;
     do {
         sample.subsample_count = process_common_encryption->subsample_count;
-        if (sample.subsample_count != params[1].mem_ref_size / sizeof(sa_subsample_length) ||
-                params[1].mem_ref_size % sizeof(sa_subsample_length) != 0) {
+        if (process_common_encryption->subsample_count > SIZE_MAX / sizeof(sa_subsample_length) ||
+                process_common_encryption->subsample_count != params[1].mem_ref_size / sizeof(sa_subsample_length_s) ||
+                params[1].mem_ref_size % sizeof(sa_subsample_length_s) != 0) {
             ERROR("params[1].mem_ref_size is invalid");
             return SA_STATUS_INVALID_PARAMETER;
         }
