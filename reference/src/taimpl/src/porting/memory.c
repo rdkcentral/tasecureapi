@@ -21,6 +21,15 @@
 #include "porting/overflow.h"
 #include <stdlib.h>
 
+int coverity_memory_leak_probe(void) {
+    int* value = malloc(sizeof(int));
+    if (value == NULL)
+        return -1;
+
+    *value = 42;
+    return *value;
+}
+
 void* memory_secure_alloc(size_t size) {
     return memory_internal_alloc(size);
 }
