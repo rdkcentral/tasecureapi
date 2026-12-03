@@ -1869,7 +1869,8 @@ static sa_status ta_invoke_process_common_encryption(
 #else
 	else if (process_common_encryption->out_buffer_type == SA_BUFFER_TYPE_SVP) {
 	    ERROR("SVP is not supported when ENABLE_SVP flag is enabled");
-	    return SA_STATUS_OPERATION_NOT_SUPPORTED; 
+	    status = SA_STATUS_OPERATION_NOT_SUPPORTED;
+	    break;
 	}
 #endif // ENABLE_SVP
 
