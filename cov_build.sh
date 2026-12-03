@@ -40,6 +40,7 @@ for version in 3 1.1.1w 1.0.2u; do
             -G "Unix Makefiles" \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_FLAGS="${CFLAGS:-} -Wno-error=stringop-truncation -Wno-error=maybe-uninitialized" \
+            -DCMAKE_CXX_FLAGS="${CXXFLAGS:-} -Wno-error=maybe-uninitialized" \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DOPENSSL_INCLUDE_DIR="$openssl_include" \
             -DOPENSSL_CRYPTO_LIBRARY="$openssl_lib/libcrypto.$library_suffix" \
