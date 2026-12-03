@@ -62,6 +62,36 @@ namespace {
         return result;
     }
 
+    int import_dh_with_padded_g(const BIGNUM* p, const BIGNUM* g) {
+        OSSL_LIB_CTX* lib_ctx = sa_get_provider();
+        if (lib_ctx == nullptr)
+            return -1;
+
+        size_t const p_encoded_length = static_cast<size_t>(BN_num_bytes(p));
+        std::vector<unsigned char> p_data(p_encoded_length);
+        std::vector<unsigned char> g_data(p_encoded_length + 1);
+        if (BN_bn2nativepad(p, p_data.data(), static_cast<int>(p_data.size())) !=
+                        static_cast<int>(p_data.size()) ||
+                BN_bn2nativepad(g, g_data.data(), static_cast<int>(g_data.size())) !=
+                        static_cast<int>(g_data.size()))
+            return -1;
+
+        OSSL_PARAM params[] = {
+                OSSL_PARAM_construct_BN(OSSL_PKEY_PARAM_FFC_P, p_data.data(), p_data.size()),
+                OSSL_PARAM_construct_BN(OSSL_PKEY_PARAM_FFC_G, g_data.data(), g_data.size()),
+                OSSL_PARAM_construct_end()};
+
+        std::shared_ptr<EVP_PKEY_CTX> const ctx(EVP_PKEY_CTX_new_from_name(lib_ctx, "DH", nullptr),
+                EVP_PKEY_CTX_free);
+        if (ctx == nullptr || EVP_PKEY_fromdata_init(ctx.get()) != 1)
+            return -1;
+
+        EVP_PKEY* evp_pkey = nullptr;
+        int const result = EVP_PKEY_fromdata(ctx.get(), &evp_pkey, EVP_PKEY_KEY_PARAMETERS, params);
+        EVP_PKEY_free(evp_pkey);
+        return result;
+    }
+
     // Returns a random odd number of exactly bits_number bits.
     std::shared_ptr<BIGNUM> odd_bn(int bits_number) {
         std::shared_ptr<BIGNUM> bn(BN_new(), BN_free);
@@ -94,6 +124,15 @@ namespace {
             SaProviderKeymgmtDhImportTests,
             SaProviderKeymgmtDhImportTest,
             ::testing::Values(2048, 3072, DH_MAX_MOD_SIZE * 8));
+
+    TEST(SaProviderKeymgmtDhImportTest, importDhParametersAcceptsZeroPaddedGenerator) {
+        auto p = odd_bn(2048);
+        auto g = word_bn(2);
+        ASSERT_NE(p, nullptr);
+        ASSERT_NE(g, nullptr);
+
+        ASSERT_EQ(import_dh_with_padded_g(p.get(), g.get()), 1);
+    }
 
     class SaProviderKeymgmtDhImportOversizeTest : public ::testing::TestWithParam<int> {};
 
