@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -375,6 +375,57 @@ namespace {
                 ASSERT_FALSE(key_check_sym(*key, clear_key));
             }
         }
+    }
+
+    // Only a contentKeyTransportIv that decodes to 16 bytes is accepted. The key is encrypted with a valid IV, and
+    // AES-CBC without padding decrypts with any 16 byte IV, so the result depends only on the IV length.
+    TEST_P(SaKeyImportTypejIvLengthTest, contentKeyTransportIvLength) {
+        int const version = std::get<0>(GetParam());
+        size_t const iv_length = std::get<1>(GetParam());
+
+        auto clear_key = random(SYM_128_KEY_SIZE);
+
+        sa_rights key_rights;
+        typej_rights_set_allow_all(&key_rights);
+
+        auto macclear_key = random(SYM_128_KEY_SIZE);
+
+        sa_rights mackey_rights;
+        sa_rights_set_allow_all(&mackey_rights);
+
+        auto mackey = create_sa_key_symmetric(&mackey_rights, macclear_key);
+        ASSERT_NE(mackey, nullptr);
+
+        auto encclear_key = random(SYM_128_KEY_SIZE);
+
+        sa_rights enckey_rights;
+        sa_rights_set_allow_all(&enckey_rights);
+
+        auto enckey = create_sa_key_symmetric(&enckey_rights, encclear_key);
+        ASSERT_NE(enckey, nullptr);
+
+        auto iv = random(iv_length);
+        auto iv_b64 = b64_encode(iv.data(), iv.size(), false);
+        std::string typej;
+        if (version == 2) {
+            typej = generate_typej_v2(SA_CIPHER_ALGORITHM_AES_CBC, &key_rights, clear_key, macclear_key,
+                    encclear_key, true, iv_b64);
+        } else {
+            std::vector<std::string> entitled_ta_ids;
+            typej = generate_typej_v3(SA_CIPHER_ALGORITHM_AES_CBC, &key_rights, entitled_ta_ids, clear_key,
+                    macclear_key, encclear_key, true, iv_b64);
+        }
+
+        sa_import_parameters_typej parameters = {
+                .kcipher = *enckey,
+                .khmac = *mackey};
+
+        auto key = create_uninitialized_sa_key();
+        ASSERT_NE(key, nullptr);
+
+        sa_status const status = sa_key_import(key.get(), SA_KEY_FORMAT_TYPEJ, typej.data(), typej.size(),
+                &parameters);
+        ASSERT_EQ(status, iv_length == AES_BLOCK_SIZE ? SA_STATUS_OK : SA_STATUS_INVALID_KEY_FORMAT);
     }
 
     TEST_F(SaKeyImportTypejTest, failsTypejInvalidKeyContainer) {

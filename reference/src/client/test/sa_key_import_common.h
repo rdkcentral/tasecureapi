@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -96,14 +96,16 @@ protected:
             sa_cipher_algorithm cipher_algorithm,
             const sa_rights* rights,
             const std::vector<uint8_t>& key,
-            const std::vector<uint8_t>& enckey);
+            const std::vector<uint8_t>& enckey,
+            const std::string& transport_iv_b64 = "");
 
     static std::string generate_body_v3(
             sa_cipher_algorithm cipher_algorithm,
             const sa_rights* rights,
             std::vector<std::string>& entitled_ta_ids,
             const std::vector<uint8_t>& key,
-            const std::vector<uint8_t>& enckey);
+            const std::vector<uint8_t>& enckey,
+            const std::string& transport_iv_b64 = "");
 
     static std::string generate_typej_v1(
             const sa_rights* rights,
@@ -118,7 +120,8 @@ protected:
             const std::vector<uint8_t>& key,
             const std::vector<uint8_t>& mackey,
             const std::vector<uint8_t>& enckey,
-            bool valid_signature = true);
+            bool valid_signature = true,
+            const std::string& transport_iv_b64 = "");
 
     static std::string generate_typej_v3(
             sa_cipher_algorithm cipher_algorithm,
@@ -127,7 +130,8 @@ protected:
             const std::vector<uint8_t>& key,
             const std::vector<uint8_t>& mackey,
             const std::vector<uint8_t>& enckey,
-            bool valid_signature = true);
+            bool valid_signature = true,
+            const std::string& transport_iv_b64 = "");
 
     static void typej_rights_set_allow_all(sa_rights* rights);
 };
@@ -137,6 +141,11 @@ typedef std::tuple<size_t, sa_cipher_algorithm, uint64_t> SaKeyImportTypejType;
 class SaKeyImportTypejTest : public ::testing::TestWithParam<SaKeyImportTypejType>, public SaKeyImportTypejBase {};
 
 class SaKeyImportTypejTaIdRangeTest : public ::testing::TestWithParam<int>, public SaKeyImportTypejBase {};
+
+using SaKeyImportTypejIvLengthType = std::tuple<int, size_t>;
+
+class SaKeyImportTypejIvLengthTest : public ::testing::TestWithParam<SaKeyImportTypejIvLengthType>,
+                                     public SaKeyImportTypejBase {};
 
 class SaKeyImportSocBase : public SaKeyImportBase {
 protected:
