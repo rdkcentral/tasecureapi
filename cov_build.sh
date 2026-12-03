@@ -56,7 +56,7 @@ for version in 3 1.1.1w 1.0.2u; do
     done
 done
 
-git -C "$repo_dir" ls-files -- '*.c' '*.cc' '*.cpp' '*.cxx' \
+git -c safe.directory="$repo_dir" -C "$repo_dir" ls-files -- '*.c' '*.cc' '*.cpp' '*.cxx' \
     > "$build_root/tracked-sources.txt"
 sort -u "$build_root/tracked-sources.txt" -o "$build_root/tracked-sources.txt"
 jq -r --arg prefix "$repo_dir/" \
