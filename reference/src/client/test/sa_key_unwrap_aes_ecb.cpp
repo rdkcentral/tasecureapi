@@ -281,7 +281,7 @@ namespace {
             status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_SYMMETRIC, nullptr,
                     SA_CIPHER_ALGORITHM_AES_ECB_PKCS7, nullptr, *wrapping_key,
                     wrapped_key.data(), wrapped_key.size());
-            ASSERT_EQ(status, SA_STATUS_INVALID_KEY_FORMAT);
+            ASSERT_EQ(status, SA_STATUS_VERIFICATION_FAILED);
         }
     }
 } // namespace

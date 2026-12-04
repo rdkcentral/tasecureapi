@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2019-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -158,7 +158,7 @@ sa_status unwrap_aes_ecb(
         if (cipher_algorithm == SA_CIPHER_ALGORITHM_AES_ECB_PKCS7) {
             if (!pad_check_pkcs7(&pad_value, unwrapped_key + in_length - AES_BLOCK_SIZE)) {
                 ERROR("pad_check_pkcs7 failed");
-                status = SA_STATUS_INVALID_KEY_FORMAT;
+                status = SA_STATUS_VERIFICATION_FAILED;
                 break;
             }
         }
@@ -174,6 +174,8 @@ sa_status unwrap_aes_ecb(
                 in_length - pad_value);
         if (status != SA_STATUS_OK) {
             ERROR("import_key failed");
+            // Same status as a pad failure, so the caller cannot tell them apart.
+            status = SA_STATUS_VERIFICATION_FAILED;
             break;
         }
     } while (false);
@@ -249,7 +251,7 @@ sa_status unwrap_aes_cbc(
         if (cipher_algorithm == SA_CIPHER_ALGORITHM_AES_CBC_PKCS7) {
             if (!pad_check_pkcs7(&pad_value, unwrapped_key + in_length - AES_BLOCK_SIZE)) {
                 ERROR("pad_check_pkcs7 failed");
-                status = SA_STATUS_INVALID_KEY_FORMAT;
+                status = SA_STATUS_VERIFICATION_FAILED;
                 break;
             }
         }
@@ -265,6 +267,8 @@ sa_status unwrap_aes_cbc(
                 in_length - pad_value);
         if (status != SA_STATUS_OK) {
             ERROR("import_key failed");
+            // Same status as a pad failure, so the caller cannot tell them apart.
+            status = SA_STATUS_VERIFICATION_FAILED;
             break;
         }
     } while (false);
