@@ -444,4 +444,33 @@ namespace {
                 cipher_algorithm, wrapping_parameters.get(), *wrapping_key, wrapped_key.data(), wrapped_key.size());
         ASSERT_EQ(status, SA_STATUS_INVALID_PARAMETER);
     }
+
+    TEST_P(SaKeyUnwrapAesCbcTest, failsInvalidCurveBeforeDecryption) {
+        auto cipher_algorithm = GetParam();
+        // The pad is bad, so the status must come from the curve check and not from the decrypted data.
+        std::vector<uint8_t> clear_key = random(static_cast<size_t>(AES_BLOCK_SIZE) * 2);
+        clear_key[AES_BLOCK_SIZE * 2 - 1] = 0;
+        std::vector<uint8_t> wrapped_key;
+        std::shared_ptr<sa_key> wrapping_key;
+        std::vector<uint8_t> clear_wrapping_key;
+        std::shared_ptr<void> wrapping_parameters;
+
+        sa_status status = wrap_key(wrapping_key, clear_wrapping_key, wrapped_key, wrapping_parameters,
+                SYM_128_KEY_SIZE, clear_key, SA_CIPHER_ALGORITHM_AES_CBC, SA_DIGEST_ALGORITHM_SHA1,
+                SA_DIGEST_ALGORITHM_SHA1, 0);
+        if (status == SA_STATUS_OPERATION_NOT_SUPPORTED)
+            GTEST_SKIP() << "key type, key size, or curve not supported";
+
+        ASSERT_EQ(status, SA_STATUS_OK);
+
+        sa_rights rights;
+        sa_rights_set_allow_all(&rights);
+
+        sa_unwrap_type_parameters_ec ec_parameters = {.curve = static_cast<sa_elliptic_curve>(UINT8_MAX)};
+        auto unwrapped_key = create_uninitialized_sa_key();
+        ASSERT_NE(unwrapped_key, nullptr);
+        status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_EC, &ec_parameters, cipher_algorithm,
+                wrapping_parameters.get(), *wrapping_key, wrapped_key.data(), wrapped_key.size());
+        ASSERT_EQ(status, SA_STATUS_INVALID_PARAMETER);
+    }
 } // namespace
