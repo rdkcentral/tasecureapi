@@ -47,9 +47,17 @@ static sa_status validate_import_parameters(
         return SA_STATUS_INVALID_PARAMETER;
     }
 
-    if (key_type == SA_KEY_TYPE_EC && algorithm_parameters == NULL) {
-        ERROR("NULL algorithm_parameters");
-        return SA_STATUS_NULL_PARAMETER;
+    if (key_type == SA_KEY_TYPE_EC) {
+        if (algorithm_parameters == NULL) {
+            ERROR("NULL algorithm_parameters");
+            return SA_STATUS_NULL_PARAMETER;
+        }
+
+        const sa_unwrap_type_parameters_ec* ec_parameters = (const sa_unwrap_type_parameters_ec*) algorithm_parameters;
+        if (ec_key_size_from_curve(ec_parameters->curve) == 0) {
+            ERROR("Invalid curve");
+            return SA_STATUS_INVALID_PARAMETER;
+        }
     }
 
     if (!rights_validate_format(rights)) {
@@ -61,7 +69,7 @@ static sa_status validate_import_parameters(
 }
 
 // Failures that depend on the decrypted data use the same status as a pad failure, so that the caller cannot
-// tell them apart. Other statuses (for example resource errors) are not changed.
+// tell them apart.
 static sa_status unwrap_padded_import_status(sa_status status) {
     if (status == SA_STATUS_INVALID_PARAMETER || status == SA_STATUS_INVALID_KEY_FORMAT)
         return SA_STATUS_VERIFICATION_FAILED;
