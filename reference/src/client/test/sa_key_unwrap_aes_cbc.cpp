@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -369,7 +369,51 @@ namespace {
             status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_SYMMETRIC, nullptr,
                     SA_CIPHER_ALGORITHM_AES_CBC_PKCS7, wrapping_parameters.get(), *wrapping_key,
                     wrapped_key.data(), wrapped_key.size());
-            ASSERT_EQ(status, SA_STATUS_INVALID_KEY_FORMAT);
+            ASSERT_EQ(status, SA_STATUS_VERIFICATION_FAILED);
         }
+    }
+
+    TEST_P(SaKeyUnwrapAesCbcTest, failsPaddingAndKeySizeSameStatus) {
+        auto cipher_algorithm = GetParam();
+        if (cipher_algorithm != SA_CIPHER_ALGORITHM_AES_CBC_PKCS7)
+            GTEST_SKIP() << "only AES_CBC_PKCS7 checks padding";
+
+        // Valid pad (8 x 0x08) but the remaining 8 byte key has an invalid size.
+        std::vector<uint8_t> clear_key_bad_size = random(AES_BLOCK_SIZE);
+        std::fill(clear_key_bad_size.begin() + 8, clear_key_bad_size.end(), 8);
+
+        // Bad pad: last byte is 4 but the byte before it is 3.
+        std::vector<uint8_t> clear_key_bad_pad = random(static_cast<size_t>(AES_BLOCK_SIZE) * 2);
+        clear_key_bad_pad[AES_BLOCK_SIZE * 2 - 1] = 4;
+        clear_key_bad_pad[AES_BLOCK_SIZE * 2 - 2] = 3;
+
+        sa_rights rights;
+        sa_rights_set_allow_all(&rights);
+
+        std::vector<sa_status> statuses;
+        for (const auto& clear_key : {clear_key_bad_size, clear_key_bad_pad}) {
+            std::vector<uint8_t> wrapped_key;
+            std::shared_ptr<sa_key> wrapping_key;
+            std::vector<uint8_t> clear_wrapping_key;
+            std::shared_ptr<void> wrapping_parameters;
+
+            sa_status status = wrap_key(wrapping_key, clear_wrapping_key, wrapped_key, wrapping_parameters,
+                    SYM_128_KEY_SIZE, clear_key, SA_CIPHER_ALGORITHM_AES_CBC, SA_DIGEST_ALGORITHM_SHA1,
+                    SA_DIGEST_ALGORITHM_SHA1, 0);
+            if (status == SA_STATUS_OPERATION_NOT_SUPPORTED)
+                GTEST_SKIP() << "key type, key size, or curve not supported";
+
+            ASSERT_EQ(status, SA_STATUS_OK);
+
+            auto unwrapped_key = create_uninitialized_sa_key();
+            ASSERT_NE(unwrapped_key, nullptr);
+            status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_SYMMETRIC, nullptr,
+                    SA_CIPHER_ALGORITHM_AES_CBC_PKCS7, wrapping_parameters.get(), *wrapping_key,
+                    wrapped_key.data(), wrapped_key.size());
+            ASSERT_EQ(status, SA_STATUS_VERIFICATION_FAILED);
+            statuses.push_back(status);
+        }
+
+        ASSERT_EQ(statuses[0], statuses[1]);
     }
 } // namespace
