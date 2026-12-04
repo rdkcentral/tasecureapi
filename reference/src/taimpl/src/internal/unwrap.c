@@ -25,6 +25,7 @@
 #include "porting/otp_internal.h"
 #include "porting/overflow.h"
 #include "rsa.h"
+#include "rights.h"
 #include "stored_key_internal.h"
 #include <openssl/evp.h>
 
@@ -33,6 +34,40 @@
 #include <memory.h>
 
 #endif
+
+// Checks the parameters that the caller controls. Call this before decryption, so that these errors
+// do not depend on the decrypted data.
+static sa_status validate_import_parameters(
+        const sa_rights* rights,
+        sa_key_type key_type,
+        const void* algorithm_parameters) {
+
+    if (key_type != SA_KEY_TYPE_EC && key_type != SA_KEY_TYPE_SYMMETRIC && key_type != SA_KEY_TYPE_RSA) {
+        ERROR("Invalid key_type");
+        return SA_STATUS_INVALID_PARAMETER;
+    }
+
+    if (key_type == SA_KEY_TYPE_EC && algorithm_parameters == NULL) {
+        ERROR("NULL algorithm_parameters");
+        return SA_STATUS_NULL_PARAMETER;
+    }
+
+    if (!rights_validate_format(rights)) {
+        ERROR("rights_validate_format failed");
+        return SA_STATUS_INVALID_PARAMETER;
+    }
+
+    return SA_STATUS_OK;
+}
+
+// Failures that depend on the decrypted data use the same status as a pad failure, so that the caller cannot
+// tell them apart. Other statuses (for example resource errors) are not changed.
+static sa_status unwrap_padded_import_status(sa_status status) {
+    if (status == SA_STATUS_INVALID_PARAMETER || status == SA_STATUS_INVALID_KEY_FORMAT)
+        return SA_STATUS_VERIFICATION_FAILED;
+
+    return status;
+}
 
 static sa_status import_key(
         stored_key_t** stored_key_unwrapped,
@@ -78,6 +113,7 @@ static sa_status import_key(
             key_size = ec_validate_private(ec_parameters->curve, in, in_length);
             if (key_size == 0) {
                 ERROR("ec_validate_private failed");
+                status = SA_STATUS_INVALID_KEY_FORMAT;
                 break;
             }
 
@@ -86,6 +122,7 @@ static sa_status import_key(
             key_size = rsa_validate_private(in, in_length);
             if (key_size == 0) {
                 ERROR("rsa_validate_private failed");
+                status = SA_STATUS_INVALID_KEY_FORMAT;
                 break;
             }
         }
@@ -131,13 +168,18 @@ sa_status unwrap_aes_ecb(
         return SA_STATUS_NULL_PARAMETER;
     }
 
+    sa_status status = validate_import_parameters(rights, key_type, type_parameters);
+    if (status != SA_STATUS_OK) {
+        ERROR("validate_import_parameters failed");
+        return status;
+    }
+
     const void* key = stored_key_get_key(stored_key_wrapping);
     if (key == NULL) {
         ERROR("stored_key_get_key failed");
         return SA_STATUS_NULL_PARAMETER;
     }
 
-    sa_status status;
     size_t key_length = stored_key_get_length(stored_key_wrapping);
     uint8_t* unwrapped_key = NULL;
     do {
@@ -174,8 +216,7 @@ sa_status unwrap_aes_ecb(
                 in_length - pad_value);
         if (status != SA_STATUS_OK) {
             ERROR("import_key failed");
-            // Same status as a pad failure, so the caller cannot tell them apart.
-            status = SA_STATUS_VERIFICATION_FAILED;
+            status = unwrap_padded_import_status(status);
             break;
         }
     } while (false);
@@ -224,13 +265,18 @@ sa_status unwrap_aes_cbc(
         return SA_STATUS_NULL_PARAMETER;
     }
 
+    sa_status status = validate_import_parameters(rights, key_type, type_parameters);
+    if (status != SA_STATUS_OK) {
+        ERROR("validate_import_parameters failed");
+        return status;
+    }
+
     const void* key = stored_key_get_key(stored_key_wrapping);
     if (key == NULL) {
         ERROR("stored_key_get_key failed");
         return SA_STATUS_NULL_PARAMETER;
     }
 
-    sa_status status;
     size_t key_length = stored_key_get_length(stored_key_wrapping);
     uint8_t* unwrapped_key = NULL;
     do {
@@ -267,8 +313,7 @@ sa_status unwrap_aes_cbc(
                 in_length - pad_value);
         if (status != SA_STATUS_OK) {
             ERROR("import_key failed");
-            // Same status as a pad failure, so the caller cannot tell them apart.
-            status = SA_STATUS_VERIFICATION_FAILED;
+            status = unwrap_padded_import_status(status);
             break;
         }
     } while (false);
