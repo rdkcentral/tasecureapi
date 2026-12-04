@@ -281,7 +281,99 @@ namespace {
             status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_SYMMETRIC, nullptr,
                     SA_CIPHER_ALGORITHM_AES_ECB_PKCS7, nullptr, *wrapping_key,
                     wrapped_key.data(), wrapped_key.size());
-            ASSERT_EQ(status, SA_STATUS_INVALID_KEY_FORMAT);
+            ASSERT_EQ(status, SA_STATUS_VERIFICATION_FAILED);
         }
+    }
+
+    TEST_P(SaKeyUnwrapAesEcbTest, failsInvalidKeyTypeBeforeDecryption) {
+        auto cipher_algorithm = GetParam();
+        // The pad is bad, so the status must come from the key_type check and not from the decrypted data.
+        std::vector<uint8_t> clear_key = random(static_cast<size_t>(AES_BLOCK_SIZE) * 2);
+        clear_key[AES_BLOCK_SIZE * 2 - 1] = 0;
+        std::vector<uint8_t> wrapped_key;
+        std::shared_ptr<sa_key> wrapping_key;
+        std::vector<uint8_t> clear_wrapping_key;
+        std::shared_ptr<void> wrapping_parameters;
+
+        sa_status status = wrap_key(wrapping_key, clear_wrapping_key, wrapped_key, wrapping_parameters,
+                SYM_128_KEY_SIZE, clear_key, SA_CIPHER_ALGORITHM_AES_ECB, SA_DIGEST_ALGORITHM_SHA1,
+                SA_DIGEST_ALGORITHM_SHA1, 0);
+        if (status == SA_STATUS_OPERATION_NOT_SUPPORTED)
+            GTEST_SKIP() << "key type, key size, or curve not supported";
+
+        ASSERT_EQ(status, SA_STATUS_OK);
+
+        sa_rights rights;
+        sa_rights_set_allow_all(&rights);
+
+        auto unwrapped_key = create_uninitialized_sa_key();
+        ASSERT_NE(unwrapped_key, nullptr);
+        status = sa_key_unwrap(unwrapped_key.get(), &rights, static_cast<sa_key_type>(UINT8_MAX), nullptr,
+                cipher_algorithm, nullptr, *wrapping_key, wrapped_key.data(), wrapped_key.size());
+        ASSERT_EQ(status, SA_STATUS_INVALID_PARAMETER);
+    }
+
+    TEST_P(SaKeyUnwrapAesEcbTest, failsInvalidCurveBeforeDecryption) {
+        auto cipher_algorithm = GetParam();
+        // The pad is bad, so the status must come from the curve check and not from the decrypted data.
+        std::vector<uint8_t> clear_key = random(static_cast<size_t>(AES_BLOCK_SIZE) * 2);
+        clear_key[AES_BLOCK_SIZE * 2 - 1] = 0;
+        std::vector<uint8_t> wrapped_key;
+        std::shared_ptr<sa_key> wrapping_key;
+        std::vector<uint8_t> clear_wrapping_key;
+        std::shared_ptr<void> wrapping_parameters;
+
+        sa_status status = wrap_key(wrapping_key, clear_wrapping_key, wrapped_key, wrapping_parameters,
+                SYM_128_KEY_SIZE, clear_key, SA_CIPHER_ALGORITHM_AES_ECB, SA_DIGEST_ALGORITHM_SHA1,
+                SA_DIGEST_ALGORITHM_SHA1, 0);
+        if (status == SA_STATUS_OPERATION_NOT_SUPPORTED)
+            GTEST_SKIP() << "key type, key size, or curve not supported";
+
+        ASSERT_EQ(status, SA_STATUS_OK);
+
+        sa_rights rights;
+        sa_rights_set_allow_all(&rights);
+
+        sa_unwrap_type_parameters_ec ec_parameters = {.curve = static_cast<sa_elliptic_curve>(UINT8_MAX)};
+        auto unwrapped_key = create_uninitialized_sa_key();
+        ASSERT_NE(unwrapped_key, nullptr);
+        status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_EC, &ec_parameters, cipher_algorithm,
+                nullptr, *wrapping_key, wrapped_key.data(), wrapped_key.size());
+        ASSERT_EQ(status, SA_STATUS_INVALID_PARAMETER);
+    }
+
+    TEST_P(SaKeyUnwrapAesEcbTest, failsMalformedEcAndRsaPayloadSameStatus) {
+        auto cipher_algorithm = GetParam();
+        // Valid pad (8 x 0x08), but the 8 byte payload is not a PKCS8 EC or RSA private key.
+        std::vector<uint8_t> clear_key = random(8);
+        clear_key.insert(clear_key.end(), 8, 8);
+        std::vector<uint8_t> wrapped_key;
+        std::shared_ptr<sa_key> wrapping_key;
+        std::vector<uint8_t> clear_wrapping_key;
+        std::shared_ptr<void> wrapping_parameters;
+
+        sa_status status = wrap_key(wrapping_key, clear_wrapping_key, wrapped_key, wrapping_parameters,
+                SYM_128_KEY_SIZE, clear_key, SA_CIPHER_ALGORITHM_AES_ECB, SA_DIGEST_ALGORITHM_SHA1,
+                SA_DIGEST_ALGORITHM_SHA1, 0);
+        if (status == SA_STATUS_OPERATION_NOT_SUPPORTED)
+            GTEST_SKIP() << "key type, key size, or curve not supported";
+
+        ASSERT_EQ(status, SA_STATUS_OK);
+
+        sa_rights rights;
+        sa_rights_set_allow_all(&rights);
+
+        sa_unwrap_type_parameters_ec ec_parameters = {.curve = SA_ELLIPTIC_CURVE_NIST_P256};
+        auto unwrapped_key = create_uninitialized_sa_key();
+        ASSERT_NE(unwrapped_key, nullptr);
+        status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_EC, &ec_parameters, cipher_algorithm,
+                nullptr, *wrapping_key, wrapped_key.data(), wrapped_key.size());
+        ASSERT_EQ(status, SA_STATUS_VERIFICATION_FAILED);
+
+        unwrapped_key = create_uninitialized_sa_key();
+        ASSERT_NE(unwrapped_key, nullptr);
+        status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_RSA, nullptr, cipher_algorithm,
+                nullptr, *wrapping_key, wrapped_key.data(), wrapped_key.size());
+        ASSERT_EQ(status, SA_STATUS_VERIFICATION_FAILED);
     }
 } // namespace
