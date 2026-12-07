@@ -146,6 +146,36 @@ static sa_status import_key(
     return status;
 }
 
+// Imports the unwrapped key. If the pad is bad, the key is still imported and then discarded, so that a good pad and
+// a bad pad take the same time.
+static sa_status import_padded_key(
+        stored_key_t** stored_key_unwrapped,
+        const sa_rights* rights,
+        const sa_rights* wrapping_key_rights,
+        sa_key_type key_type,
+        void* algorithm_parameters,
+        const void* in,
+        size_t in_length,
+        bool pad_ok,
+        uint8_t pad_value) {
+
+    // Constant time equivalent of pad_ok ? pad_value : 0
+    const size_t pad_length = pad_value & (0 - (size_t) pad_ok);
+    sa_status status = import_key(stored_key_unwrapped, rights, wrapping_key_rights, key_type, algorithm_parameters,
+            in, in_length - pad_length);
+    if (!pad_ok) {
+        ERROR("pad_check_pkcs7 failed");
+        stored_key_free(*stored_key_unwrapped);
+        *stored_key_unwrapped = NULL;
+        return SA_STATUS_VERIFICATION_FAILED;
+    }
+
+    if (status != SA_STATUS_OK)
+        ERROR("import_key failed");
+
+    return unwrap_padded_import_status(status);
+}
+
 sa_status unwrap_aes_ecb(
         stored_key_t** stored_key_unwrapped,
         const void* in,
@@ -169,6 +199,11 @@ sa_status unwrap_aes_ecb(
     if (rights == NULL) {
         ERROR("NULL rights");
         return SA_STATUS_NULL_PARAMETER;
+    }
+
+    if (in_length == 0 || in_length % AES_BLOCK_SIZE != 0) {
+        ERROR("Invalid in_length");
+        return SA_STATUS_INVALID_PARAMETER;
     }
 
     if (stored_key_wrapping == NULL) {
@@ -205,12 +240,9 @@ sa_status unwrap_aes_ecb(
         }
 
         uint8_t pad_value = 0;
+        bool pad_ok = true;
         if (cipher_algorithm == SA_CIPHER_ALGORITHM_AES_ECB_PKCS7) {
-            if (!pad_check_pkcs7(&pad_value, unwrapped_key + in_length - AES_BLOCK_SIZE)) {
-                ERROR("pad_check_pkcs7 failed");
-                status = SA_STATUS_VERIFICATION_FAILED;
-                break;
-            }
+            pad_ok = pad_check_pkcs7(&pad_value, unwrapped_key + in_length - AES_BLOCK_SIZE);
         }
 
         const sa_header* header = stored_key_get_header(stored_key_wrapping);
@@ -220,11 +252,10 @@ sa_status unwrap_aes_ecb(
             break;
         }
 
-        status = import_key(stored_key_unwrapped, rights, &header->rights, key_type, type_parameters, unwrapped_key,
-                in_length - pad_value);
+        status = import_padded_key(stored_key_unwrapped, rights, &header->rights, key_type, type_parameters,
+                unwrapped_key, in_length, pad_ok, pad_value);
         if (status != SA_STATUS_OK) {
-            ERROR("import_key failed");
-            status = unwrap_padded_import_status(status);
+            ERROR("import_padded_key failed");
             break;
         }
     } while (false);
@@ -268,6 +299,11 @@ sa_status unwrap_aes_cbc(
         return SA_STATUS_NULL_PARAMETER;
     }
 
+    if (in_length == 0 || in_length % AES_BLOCK_SIZE != 0) {
+        ERROR("Invalid in_length");
+        return SA_STATUS_INVALID_PARAMETER;
+    }
+
     if (stored_key_wrapping == NULL) {
         ERROR("NULL stored_key_wrapping");
         return SA_STATUS_NULL_PARAMETER;
@@ -302,12 +338,9 @@ sa_status unwrap_aes_cbc(
         }
 
         uint8_t pad_value = 0;
+        bool pad_ok = true;
         if (cipher_algorithm == SA_CIPHER_ALGORITHM_AES_CBC_PKCS7) {
-            if (!pad_check_pkcs7(&pad_value, unwrapped_key + in_length - AES_BLOCK_SIZE)) {
-                ERROR("pad_check_pkcs7 failed");
-                status = SA_STATUS_VERIFICATION_FAILED;
-                break;
-            }
+            pad_ok = pad_check_pkcs7(&pad_value, unwrapped_key + in_length - AES_BLOCK_SIZE);
         }
 
         const sa_header* header = stored_key_get_header(stored_key_wrapping);
@@ -317,11 +350,10 @@ sa_status unwrap_aes_cbc(
             break;
         }
 
-        status = import_key(stored_key_unwrapped, rights, &header->rights, key_type, type_parameters, unwrapped_key,
-                in_length - pad_value);
+        status = import_padded_key(stored_key_unwrapped, rights, &header->rights, key_type, type_parameters,
+                unwrapped_key, in_length, pad_ok, pad_value);
         if (status != SA_STATUS_OK) {
-            ERROR("import_key failed");
-            status = unwrap_padded_import_status(status);
+            ERROR("import_padded_key failed");
             break;
         }
     } while (false);
