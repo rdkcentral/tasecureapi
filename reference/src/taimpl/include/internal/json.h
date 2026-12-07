@@ -103,6 +103,14 @@ bool json_value_as_bool(const json_value_t* value);
 double json_value_as_double(const json_value_t* value);
 
 /**
+ * Check whether the value is a JSON array.
+ *
+ * @param[in] value parsed value.
+ * @return true if value is not NULL and is an array.
+ */
+bool json_value_is_array(const json_value_t* value);
+
+/**
  * Get values contained in the array. Returned array must be freed by the caller using
  * memory_internal_free.
  *
