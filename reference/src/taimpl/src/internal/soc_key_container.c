@@ -257,7 +257,8 @@ static sa_status fields_to_rights(
 
     // Populate allowed TA UUIDs
     if (payload->entitled_ta_ids_length > MAX_NUM_ALLOWED_TA_IDS) {
-        ERROR("Invalid entitled_ta_ids_length");
+        ERROR("fields_to_rights: too many entitled_ta_ids: %zu (max %d)",
+                payload->entitled_ta_ids_length, MAX_NUM_ALLOWED_TA_IDS);
         return SA_STATUS_INVALID_KEY_FORMAT;
     }
 
@@ -434,7 +435,8 @@ static sa_status parse_payload(
         entitled_ta_ids = json_value_as_array(&payload->entitled_ta_ids_length, entitled_ta_ids_field->value);
         if (payload->entitled_ta_ids_length > MAX_NUM_ALLOWED_TA_IDS) {
             memory_internal_free(entitled_ta_ids);
-            ERROR("Too many entitled_ta_ids");
+            ERROR("parse_payload: too many entitledTaIds: %zu (max %d)",
+                    payload->entitled_ta_ids_length, MAX_NUM_ALLOWED_TA_IDS);
             return SA_STATUS_INVALID_KEY_FORMAT;
         }
 
@@ -612,7 +614,8 @@ static size_t build_aad(
 
     // entitled ta ids
     if (payload->entitled_ta_ids_length > MAX_NUM_ALLOWED_TA_IDS) {
-        ERROR("Too many entitled_ta_ids");
+        ERROR("build_aad: too many entitled_ta_ids: %zu (max %d)",
+                payload->entitled_ta_ids_length, MAX_NUM_ALLOWED_TA_IDS);
         return 0;
     }
 
