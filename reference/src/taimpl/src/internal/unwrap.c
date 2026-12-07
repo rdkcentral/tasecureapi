@@ -146,8 +146,9 @@ static sa_status import_key(
     return status;
 }
 
-// Imports the unwrapped key. If the pad is bad, the key is still imported and then discarded, so that a good pad and
-// a bad pad take the same time.
+// Imports the unwrapped key. A bad pad imports 0 bytes, whatever the decrypted pad bytes are. import_key rejects 0 bytes
+// before it allocates memory. This is the same work as for a good pad with an invalid key size, so the work of the
+// failure paths does not depend on the decrypted pad.
 static sa_status import_padded_key(
         stored_key_t** stored_key_unwrapped,
         const sa_rights* rights,
@@ -159,10 +160,11 @@ static sa_status import_padded_key(
         bool pad_ok,
         uint8_t pad_value) {
 
-    // Constant time equivalent of pad_ok ? pad_value : 0
-    const size_t pad_length = pad_value & (0 - (size_t) pad_ok);
+    // Constant time equivalent of pad_ok ? in_length - pad_value : 0. The subtraction can wrap if the pad is bad,
+    // and the mask then removes the result.
+    const size_t length = (in_length - pad_value) & (0 - (size_t) pad_ok);
     sa_status status = import_key(stored_key_unwrapped, rights, wrapping_key_rights, key_type, algorithm_parameters,
-            in, in_length - pad_length);
+            in, length);
     if (!pad_ok) {
         ERROR("pad_check_pkcs7 failed");
         stored_key_free(*stored_key_unwrapped);
