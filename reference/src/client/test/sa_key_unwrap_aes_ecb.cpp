@@ -376,4 +376,28 @@ namespace {
                 nullptr, *wrapping_key, wrapped_key.data(), wrapped_key.size());
         ASSERT_EQ(status, SA_STATUS_VERIFICATION_FAILED);
     }
+
+    TEST_P(SaKeyUnwrapAesEcbTest, failsZeroInLength) {
+        auto cipher_algorithm = GetParam();
+        std::vector<uint8_t> const clear_key = random(SYM_128_KEY_SIZE);
+        std::shared_ptr<sa_key> wrapping_key;
+        std::vector<uint8_t> clear_wrapping_key;
+        std::shared_ptr<void> wrapping_parameters;
+        std::vector<uint8_t> wrapped_key;
+        sa_status status = wrap_key(wrapping_key, clear_wrapping_key, wrapped_key, wrapping_parameters,
+                SYM_128_KEY_SIZE, clear_key, cipher_algorithm, SA_DIGEST_ALGORITHM_SHA1, SA_DIGEST_ALGORITHM_SHA1, 0);
+        if (status == SA_STATUS_OPERATION_NOT_SUPPORTED)
+            GTEST_SKIP() << "key type, key size, or curve not supported";
+
+        ASSERT_EQ(status, SA_STATUS_OK);
+
+        sa_rights rights;
+        sa_rights_set_allow_all(&rights);
+
+        auto unwrapped_key = create_uninitialized_sa_key();
+        ASSERT_NE(unwrapped_key, nullptr);
+        status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_SYMMETRIC, nullptr,
+                cipher_algorithm, nullptr, *wrapping_key, wrapped_key.data(), 0);
+        ASSERT_EQ(status, SA_STATUS_INVALID_PARAMETER);
+    }
 } // namespace
