@@ -144,4 +144,10 @@ namespace {
                     << "subsample_count = " << subsample_count;
         }
     }
+
+    // The table size is one entry plus one byte. The size divided by the entry size equals the count, so only the
+    // remainder check rejects the request.
+    TEST_F(TaInvokeProcessCommonEncryptionTest, subsampleTableWithExtraByte) {
+        ASSERT_EQ(process(1, sizeof(sa_subsample_length_s) + 1), SA_STATUS_INVALID_PARAMETER);
+    }
 } // namespace
