@@ -28,14 +28,16 @@
 #ifdef __cplusplus
 
 #include <cstdbool>
+#include <cstddef>
 
 extern "C" {
 #else
 #include <stdbool.h>
+#include <stddef.h>
 #endif
 
 /**
- * Adds two unsigned long values together and checks for overflow. The result is placed in result.
+ * Adds two size_t values together and checks for overflow. The result is placed in result.
  *
  * @param[in] a left value to add.
  * @param[in] b right value to add
@@ -43,9 +45,9 @@ extern "C" {
  * @return false if no overflow and true if there is.
  */
 bool add_overflow(
-        unsigned long a,
-        unsigned long b,
-        unsigned long* result);
+        size_t a,
+        size_t b,
+        size_t* result);
 
 #ifdef __cplusplus
 }

@@ -901,7 +901,7 @@ sa_status unwrap_ec(
             break;
         }
 
-        unsigned long total_length;
+        size_t total_length;
         if (add_overflow(algorithm_parameters->offset, algorithm_parameters->key_length, &total_length)) {
             ERROR("Integer overflow");
             status = SA_STATUS_INVALID_PARAMETER;

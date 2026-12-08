@@ -218,13 +218,13 @@ bool svp_copy(
     }
 
     for (size_t i = 0; i < offsets_length; i++) {
-        unsigned long out_position;
+        size_t out_position;
         if (add_overflow((unsigned long) out_svp_buffer->svp_memory, offsets[i].out_offset, &out_position)) {
             ERROR("Integer overflow");
             return false;
         }
 
-        unsigned long in_position;
+        size_t in_position;
         if (add_overflow((unsigned long) in_svp_buffer->svp_memory, offsets[i].in_offset, &in_position)) {
             ERROR("Integer overflow");
             return false;
@@ -315,7 +315,7 @@ bool svp_digest(
         return false;
     }
 
-    unsigned long position;
+    size_t position;
     if (add_overflow((unsigned long) svp_buffer->svp_memory, offset, &position)) {
         ERROR("Integer overflow");
         return false;

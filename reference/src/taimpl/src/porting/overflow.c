@@ -19,8 +19,8 @@
 #include "porting/overflow.h"
 
 bool add_overflow(
-        unsigned long a,
-        unsigned long b,
-        unsigned long* result) {
-    return __builtin_uaddl_overflow(a, b, result);
+        size_t a,
+        size_t b,
+        size_t* result) {
+    return __builtin_add_overflow(a, b, result);
 }

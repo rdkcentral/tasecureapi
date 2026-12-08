@@ -78,7 +78,7 @@ sa_status convert_buffer(
         }
 
         if (add_overflow((unsigned long) buffer->context.clear.buffer, buffer->context.clear.offset,
-                    (unsigned long*) bytes)) {
+                    (size_t*) bytes)) {
             ERROR("Integer overflow");
             return SA_STATUS_INVALID_PARAMETER;
         }
@@ -113,7 +113,7 @@ sa_status convert_buffer(
             return SA_STATUS_INVALID_PARAMETER;
         }
 
-        if (add_overflow((unsigned long) memory_location, buffer->context.svp.offset, (unsigned long*) bytes)) {
+        if (add_overflow((unsigned long) memory_location, buffer->context.svp.offset, (size_t*) bytes)) {
             ERROR("Integer overflow");
             return SA_STATUS_INVALID_PARAMETER;
         }

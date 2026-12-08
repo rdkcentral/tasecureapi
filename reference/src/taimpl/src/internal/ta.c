@@ -1567,7 +1567,7 @@ static sa_status ta_invoke_svp_buffer_create(
         return SA_STATUS_INVALID_PARAMETER;
     }
 
-    return ta_sa_svp_buffer_create(&svp_buffer_create->svp_buffer, (void*) svp_buffer_create->svp_memory, // NOLINT
+    return ta_sa_svp_buffer_create(&svp_buffer_create->svp_buffer, (void*) (uintptr_t) svp_buffer_create->svp_memory, // NOLINT
             svp_buffer_create->size, context->client, uuid);
 }
 static sa_status ta_invoke_svp_buffer_release(
