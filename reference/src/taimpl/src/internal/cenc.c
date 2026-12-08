@@ -95,6 +95,7 @@ static sa_status decrypt(
                 *enc_byte_count += length;
                 bytes_encrypted += length;
                 leading_partial_block_size = 0;
+                num_blocks_before_rollover--; // the leading block was just consumed
             }
 
             size_t full_blocks_to_encrypt = MIN(MIN(num_blocks_before_rollover, number_of_full_blocks),
