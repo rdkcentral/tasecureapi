@@ -27,3 +27,29 @@ jobs:
       run: cmake --build reference/cmake-build
     - name: test
       run: cmake --build reference/cmake-build --target test
+
+  core-32bit:
+    runs-on: ubuntu-22.04
+
+    steps:
+    - uses: actions/checkout@v3
+    - name: Install 32-bit toolchain and dependencies
+      run: |
+        sudo dpkg --add-architecture i386
+        sudo apt-get update
+        sudo apt-get install -y gcc-multilib g++-multilib libssl-dev:i386 libyajl-dev:i386
+    - name: config
+      # The runner has the 64-bit OpenSSL dev package installed too. Without this, pkg-config returns its 64-bit libraries.
+      env:
+        PKG_CONFIG_LIBDIR: /usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig
+      run: >-
+        cmake
+        -S reference
+        -B reference/cmake-build-32
+        -DCMAKE_C_FLAGS=-m32
+        -DCMAKE_CXX_FLAGS=-m32
+        -DENABLE_SOC_KEY_TESTS=1
+    - name: build
+      run: cmake --build reference/cmake-build-32
+    - name: test
+      run: cmake --build reference/cmake-build-32 --target test
