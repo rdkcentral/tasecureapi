@@ -447,9 +447,13 @@ static int keymgmt_import(
 
                     private_key_header.type = SA_KEY_TYPE_DH;
                     private_key_header.size = p_length;
-                    BN_bn2nativepad(p, private_key_header.type_parameters.dh_parameters.p, p_length);
+                    if ( BN_bn2nativepad(p, private_key_header.type_parameters.dh_parameters.p, p_length) != p_length ||
+                         BN_bn2nativepad(g, private_key_header.type_parameters.dh_parameters.g, g_length) != g_length) {
+                        ERROR("BN_bn2nativepad failed");
+                        break;
+                    }
+
                     private_key_header.type_parameters.dh_parameters.p_length = p_length;
-                    BN_bn2nativepad(g, private_key_header.type_parameters.dh_parameters.g, g_length);
                     private_key_header.type_parameters.dh_parameters.g_length = g_length;
                 }
             } else if (key_data->type == EVP_PKEY_EC) {
