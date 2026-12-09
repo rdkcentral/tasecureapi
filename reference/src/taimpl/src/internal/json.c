@@ -971,6 +971,10 @@ double json_value_as_double(const json_value_t* value) {
     return *((double*) value->payload);
 }
 
+bool json_value_is_array(const json_value_t* value) {
+    return value != NULL && value->type == JSON_TYPE_ARRAY;
+}
+
 json_value_t** json_value_as_array(
         size_t* count,
         const json_value_t* value) {
