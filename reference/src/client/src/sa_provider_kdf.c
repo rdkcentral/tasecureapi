@@ -384,7 +384,7 @@ int kdf_set_ctx_params(
     const OSSL_PARAM* param = OSSL_PARAM_locate_const(params, OSSL_KDF_PARAM_KEY);
     if (param != NULL) {
         size_t length;
-        unsigned long key;
+        sa_key key;
         void* p_key = &key;
         if (OSSL_PARAM_get_octet_string(param, &p_key, sizeof(sa_key), &length) != 1) {
             ERROR("OSSL_PARAM_get_octet_string failed");
