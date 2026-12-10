@@ -657,7 +657,7 @@ namespace {
             std::vector<std::string> entitled_ta_ids;
             for (size_t i = 0; i < count; i++) {
                 char ta_id[37];
-                snprintf(ta_id, sizeof(ta_id), "157f768f-bad0-470b-929d-%012zx", i);
+                snprintf(ta_id, sizeof(ta_id), "157f768f-bad0-470b-929d-%012x", static_cast<unsigned int>(i));
                 entitled_ta_ids.emplace_back(ta_id);
             }
 
