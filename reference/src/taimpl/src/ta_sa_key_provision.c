@@ -406,13 +406,14 @@ sa_status ta_sa_key_provision(
     }
 
     // Cache the provisioning object to prevent Time-of-check Time-of-use errors on shared memory.
-    void* object = memory_secure_alloc(in_length);
+    // Only required_length bytes belong to the object; padding in the input is ignored.
+    void* object = memory_secure_alloc(required_length);
     if (object == NULL) {
         ERROR("memory_secure_alloc failed");
         return SA_STATUS_INTERNAL_ERROR;
     }
 
-    memcpy(object, in, in_length);
+    memcpy(object, in, required_length);
 
     // The cached object still points to caller memory. Cache the referenced buffers too.
     provision_buffer_t buffers[PROVISION_MAX_BUFFERS];
@@ -435,7 +436,7 @@ sa_status ta_sa_key_provision(
         memory_secure_free(*buffers[i].buffer);
     }
 
-    memory_memset_unoptimizable(object, 0, in_length);
+    memory_memset_unoptimizable(object, 0, required_length);
     memory_secure_free(object);
     return status;
 }
