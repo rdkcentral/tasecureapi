@@ -17,6 +17,7 @@
  */
 
 #include "ta.h" // NOLINT
+#include "common.h"
 #include "log.h"
 #include "porting/memory.h"
 #include "porting/transport.h"
@@ -285,6 +286,12 @@ static sa_status ta_invoke_key_import(
 
             if (params[2].mem_ref_size != sizeof(sa_rights)) {
                 ERROR("params[2].mem_ref_size is invalid");
+                return SA_STATUS_INVALID_PARAMETER;
+            }
+
+            // Reject invalid lengths before the input snapshot is allocated.
+            if (params[1].mem_ref_size < SYM_128_KEY_SIZE || params[1].mem_ref_size > SYM_MAX_KEY_SIZE) {
+                ERROR("Invalid params[1].mem_ref_size");
                 return SA_STATUS_INVALID_PARAMETER;
             }
 
