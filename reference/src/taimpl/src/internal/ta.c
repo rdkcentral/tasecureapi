@@ -41,6 +41,15 @@
 #define CHECK_TA_PARAM_INOUT(param_type) ((param_type) == TEEC_MEMREF_TEMP_INOUT || \
                                           (param_type) == TEEC_MEMREF_PARTIAL_INOUT)
 
+// Upper bound for a key import blob, checked before the input snapshot is allocated. This is an estimate with
+// headroom, not an exact limit:
+// - EXPORTED: 16 (mixin) + sizeof(sa_header) (1672) + cipher parameters (~24) + ciphertext (RSA-4096 key, ~2.5 KB)
+//   + signature (32), about 4.5 KB.
+// - RSA_PRIVATE_KEY_INFO: about 2.4 KB for RSA-4096. EC_PRIVATE_BYTES: at most 66 bytes.
+// - SOC and TYPEJ: JSON with base64 fields (up to 32 entitled TA IDs for SOC), estimated at a few KB.
+// The largest known input is about 5 KB, so 16 KiB leaves roughly 3x margin.
+#define MAX_KEY_IMPORT_SIZE 16384
+
 typedef struct {
     ta_client client;
 } ta_session_context;
@@ -378,6 +387,12 @@ static sa_status ta_invoke_key_import(
 
         default:
             parameters = NULL;
+    }
+
+    // Reject oversize input before the snapshot is allocated.
+    if (params[1].mem_ref_size > MAX_KEY_IMPORT_SIZE) {
+        ERROR("Invalid params[1].mem_ref_size");
+        return SA_STATUS_INVALID_PARAMETER;
     }
 
     // Cache params[1] to prevent Time-of-check Time-of-use errors on shared memory.
