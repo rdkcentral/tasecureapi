@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2025 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,6 +17,7 @@
  */
 
 #include "ta.h" // NOLINT
+#include "common.h"
 #include "log.h"
 #include "porting/memory.h"
 #include "porting/transport.h"
@@ -39,6 +40,15 @@
                                               (param_type) != TEEC_MEMREF_PARTIAL_INOUT)
 #define CHECK_TA_PARAM_INOUT(param_type) ((param_type) == TEEC_MEMREF_TEMP_INOUT || \
                                           (param_type) == TEEC_MEMREF_PARTIAL_INOUT)
+
+// Upper bound for a key import blob, checked before the input snapshot is allocated. This is an estimate with
+// headroom, not an exact limit:
+// - EXPORTED: 16 (mixin) + sizeof(sa_header) (1672) + cipher parameters (~24) + ciphertext (RSA-4096 key, ~2.5 KB)
+//   + signature (32), about 4.5 KB.
+// - RSA_PRIVATE_KEY_INFO: about 2.4 KB for RSA-4096. EC_PRIVATE_BYTES: at most 66 bytes.
+// - SOC and TYPEJ: JSON with base64 fields (up to 32 entitled TA IDs for SOC), estimated at a few KB.
+// The largest known input is about 5 KB, so 16 KiB leaves roughly 3x margin.
+#define MAX_KEY_IMPORT_SIZE 16384
 
 typedef struct {
     ta_client client;
@@ -288,6 +298,12 @@ static sa_status ta_invoke_key_import(
                 return SA_STATUS_INVALID_PARAMETER;
             }
 
+            // Reject invalid lengths before the input snapshot is allocated.
+            if (params[1].mem_ref_size < SYM_128_KEY_SIZE || params[1].mem_ref_size > SYM_MAX_KEY_SIZE) {
+                ERROR("Invalid params[1].mem_ref_size");
+                return SA_STATUS_INVALID_PARAMETER;
+            }
+
             memcpy(&rights, params[2].mem_ref, params[2].mem_ref_size);
             parameters_symmetric.rights = &rights;
             parameters = &parameters_symmetric;
@@ -373,8 +389,26 @@ static sa_status ta_invoke_key_import(
             parameters = NULL;
     }
 
-    return ta_sa_key_import(&key_import->key, key_import->key_format, params[1].mem_ref, params[1].mem_ref_size,
+    // Reject oversize input before the snapshot is allocated.
+    if (params[1].mem_ref_size > MAX_KEY_IMPORT_SIZE) {
+        ERROR("Invalid params[1].mem_ref_size");
+        return SA_STATUS_INVALID_PARAMETER;
+    }
+
+    // Cache params[1] to prevent Time-of-check Time-of-use errors on shared memory.
+    const size_t in_length = params[1].mem_ref_size;
+    void* in = memory_secure_alloc(in_length);
+    if (in == NULL) {
+        ERROR("memory_secure_alloc failed");
+        return SA_STATUS_INTERNAL_ERROR;
+    }
+
+    memcpy(in, params[1].mem_ref, in_length);
+    sa_status status = ta_sa_key_import(&key_import->key, key_import->key_format, in, in_length,
             parameters, context->client, uuid);
+    memory_memset_unoptimizable(in, 0, in_length);
+    memory_secure_free(in);
+    return status;
 }
 
 static sa_status ta_invoke_key_provision(
@@ -427,23 +461,28 @@ static sa_status ta_invoke_key_provision(
 
      sa_key_type_ta ta_key_type = (sa_key_type_ta)ULONG_MAX;
      if (CHECK_TA_PARAM_IN(param_types[3])) {
-        if (params[3].mem_ref == NULL || params[3].mem_ref_size == 0) {
+        if (params[3].mem_ref == NULL) {
             ERROR("NULL params[3].mem_ref");
             return SA_STATUS_NULL_PARAMETER;
         }
-        ta_key_type = *(int*)(params[3].mem_ref);
+
+        if (params[3].mem_ref_size != sizeof(sa_key_type_ta)) {
+            ERROR("Invalid params[3].mem_ref_size");
+            return SA_STATUS_INVALID_PARAMETER;
+        }
+
+        memcpy(&ta_key_type, params[3].mem_ref, sizeof(sa_key_type_ta));
         INFO("ta_key_type: %d", ta_key_type);
      }
 
+     // ta_sa_key_provision caches the provisioning object to prevent Time-of-check Time-of-use errors.
      const void*  ProvisioningObject = params[1].mem_ref;
      const size_t ProvisioningObjectLen = params[1].mem_ref_size;
 
-     sa_status status = SA_STATUS_OK;
-     status = ta_sa_key_provision(ta_key_type, ProvisioningObject,
+     sa_status status = ta_sa_key_provision(ta_key_type, ProvisioningObject,
          ProvisioningObjectLen, parameters, context->client, uuid);
      if (SA_STATUS_OK != status) {
          ERROR("ta_sa_key_provision failed");
-	 return status;
      }
 
      return status;
@@ -609,7 +648,7 @@ static sa_status ta_invoke_key_unwrap(
             }
 
             memcpy(&parameters_ec_elgamal, params[2].mem_ref, params[2].mem_ref_size);
-            algorithm_parameters = params[2].mem_ref;
+            algorithm_parameters = &parameters_ec_elgamal;
             break;
 
         case SA_CIPHER_ALGORITHM_RSA_OAEP:
