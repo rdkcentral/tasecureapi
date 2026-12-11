@@ -669,7 +669,8 @@ namespace {
             if (status == SA_STATUS_OPERATION_NOT_SUPPORTED)
                 GTEST_SKIP() << "key type, key size, or curve not supported";
 
-            ASSERT_EQ(status, SA_STATUS_INVALID_KEY_FORMAT);
+            // A container with 4096 IDs exceeds the key import size limit and is rejected before parsing.
+            ASSERT_EQ(status, count == 4096 ? SA_STATUS_INVALID_PARAMETER : SA_STATUS_INVALID_KEY_FORMAT);
         }
     }
 
