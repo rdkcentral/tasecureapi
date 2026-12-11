@@ -26,6 +26,7 @@
 
 #define MAX_KEY_LENGTH 255 // NOLINT
 #define MAX_MAP_MEMBERS 128 // NOLINT
+#define MAX_JSON_DEPTH 16 // NOLINT
 
 struct json_value_s {
     json_type_e type;
@@ -334,6 +335,7 @@ static json_stack_t* json_stack_pop(
 typedef struct {
     yajl_handle yajl;
     json_stack_t* stack;
+    size_t depth;
     json_value_t* root;
 } json_parse_context_t;
 
@@ -406,6 +408,11 @@ static json_stack_t* json_parse_context_push(
         return NULL;
     }
 
+    if (context->depth >= MAX_JSON_DEPTH) {
+        ERROR("Maximum nesting depth exceeded");
+        return NULL;
+    }
+
     json_stack_t* new_stack = json_stack_push(context->stack);
     if (new_stack == NULL) {
         ERROR("json_stack_push failed");
@@ -415,6 +422,7 @@ static json_stack_t* json_parse_context_push(
     json_stack_set_value(new_stack, val);
 
     context->stack = new_stack;
+    ++context->depth;
 
     return context->stack;
 }
@@ -483,6 +491,7 @@ static json_stack_t* json_parse_context_pop(json_parse_context_t* context) {
 
     json_value_t* value = NULL;
     context->stack = json_stack_pop(context->stack, &value);
+    --context->depth;
 
     json_parse_context_set_value(context, value);
 

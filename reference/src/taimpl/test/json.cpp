@@ -35,6 +35,20 @@ namespace {
         return json;
     }
 
+    std::string nested_containers(size_t depth, bool use_map) {
+        std::string json;
+        for (size_t i = 0; i < depth; ++i) {
+            json += use_map ? "{\"k\":" : "[";
+        }
+
+        json += "0";
+        for (size_t i = 0; i < depth; ++i) {
+            json += use_map ? "}" : "]";
+        }
+
+        return json;
+    }
+
     TEST(Json, parseMapAtMemberLimit) {
         std::string const json = map_with_members(128);
 
@@ -53,6 +67,29 @@ namespace {
 
         json_value_free(value);
         memory_internal_free(map);
+    }
+
+    TEST(Json, parseNestedAtDepthLimit) {
+        for (bool const use_map : {true, false}) {
+            std::string const json = nested_containers(16, use_map);
+            json_value_t* value = json_parse_bytes(json.c_str(), json.size());
+            EXPECT_NE(value, nullptr);
+            json_value_free(value);
+        }
+    }
+
+    TEST(Json, parseNestedOverDepthLimit) {
+        for (bool const use_map : {true, false}) {
+            std::string const json = nested_containers(17, use_map);
+            json_value_t* value = json_parse_bytes(json.c_str(), json.size());
+            EXPECT_EQ(value, nullptr);
+            json_value_free(value);
+        }
+
+        std::string const mixed = "[{\"a\":[{\"a\":[{\"a\":[{\"a\":[{\"a\":[{\"a\":[{\"a\":[{\"a\":[0]}]}]}]}]}]}]}]}]";
+        json_value_t* value = json_parse_bytes(mixed.c_str(), mixed.size());
+        EXPECT_EQ(value, nullptr);
+        json_value_free(value);
     }
 
     TEST(Json, parseMapOverMemberLimit) {
