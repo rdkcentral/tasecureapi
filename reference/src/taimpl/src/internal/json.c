@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,6 +25,7 @@
 #include <yajl/yajl_version.h>
 
 #define MAX_KEY_LENGTH 255 // NOLINT
+#define MAX_MAP_MEMBERS 128 // NOLINT
 
 struct json_value_s {
     json_type_e type;
@@ -110,22 +111,23 @@ static json_map_t* json_map_new() {
 }
 
 static void json_map_free(json_map_t* map) {
-    if (map == NULL) {
-        return;
+    while (map != NULL) {
+        json_map_t* next = map->next;
+        memory_internal_free(map->key);
+        json_value_free(map->value);
+        memory_internal_free(map);
+        map = next;
     }
-
-    memory_internal_free(map->key);
-    json_value_free(map->value);
-    json_map_free(map->next);
-    memory_internal_free(map);
 }
 
 static size_t json_map_size(const json_map_t* map) {
-    if (map->next == NULL) {
-        return 0;
+    size_t size = 0;
+    while (map->next != NULL) {
+        ++size;
+        map = map->next;
     }
 
-    return 1 + json_map_size(map->next);
+    return size;
 }
 
 static json_map_t* json_map_last_key_value(json_map_t* map) {
@@ -133,11 +135,11 @@ static json_map_t* json_map_last_key_value(json_map_t* map) {
         return NULL;
     }
 
-    if (map->next == NULL) {
-        return map;
+    while (map->next != NULL) {
+        map = map->next;
     }
 
-    return json_map_last_key_value(map->next);
+    return map;
 }
 
 static json_map_t* json_map_add_key_value(json_map_t* map) {
@@ -799,6 +801,11 @@ static int map_key_callback(
 
     if (key_length > MAX_KEY_LENGTH) {
         ERROR("Invalid key_length");
+        return 0;
+    }
+
+    if (json_map_size((const json_map_t*) session->stack->value->payload) >= MAX_MAP_MEMBERS) {
+        ERROR("Too many map members");
         return 0;
     }
 
