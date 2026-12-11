@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -249,7 +249,8 @@ std::string SaKeyImportTypejBase::generate_body_v2(
         sa_cipher_algorithm cipher_algorithm,
         const sa_rights* rights,
         const std::vector<uint8_t>& key,
-        const std::vector<uint8_t>& enckey) {
+        const std::vector<uint8_t>& enckey,
+        const std::string& transport_iv_b64) {
 
     std::string const formatECB = "{"
                                   "\"contentKeyContainerVersion\": %d,"
@@ -281,7 +282,7 @@ std::string SaKeyImportTypejBase::generate_body_v2(
     auto contentKeyContainerVersion = 2;
     const auto* contentKeyTransportAlgorithm = typej_algorithm_string(cipher_algorithm);
     auto iv = random(AES_BLOCK_SIZE);
-    auto contentKeyTransportIv = b64_encode(iv.data(), iv.size(), false);
+    auto contentKeyTransportIv = transport_iv_b64.empty() ? b64_encode(iv.data(), iv.size(), false) : transport_iv_b64;
     auto contentKeyLength = key.size();
     auto contentKey = generate_content_key(cipher_algorithm, key, iv, enckey);
     const auto* contentKeyId = rights->id;
@@ -313,7 +314,8 @@ std::string SaKeyImportTypejBase::generate_body_v3(
         const sa_rights* rights,
         std::vector<std::string>& entitled_ta_ids,
         const std::vector<uint8_t>& key,
-        const std::vector<uint8_t>& enckey) {
+        const std::vector<uint8_t>& enckey,
+        const std::string& transport_iv_b64) {
 
     std::string const formatECB = "{"
                                   "\"contentKeyContainerVersion\": %d,"
@@ -347,7 +349,7 @@ std::string SaKeyImportTypejBase::generate_body_v3(
     auto contentKeyContainerVersion = 3;
     const auto* contentKeyTransportAlgorithm = typej_algorithm_string(cipher_algorithm);
     auto iv = random(AES_BLOCK_SIZE);
-    auto contentKeyTransportIv = b64_encode(iv.data(), iv.size(), false);
+    auto contentKeyTransportIv = transport_iv_b64.empty() ? b64_encode(iv.data(), iv.size(), false) : transport_iv_b64;
     auto contentKeyLength = key.size();
     auto contentKey = generate_content_key(cipher_algorithm, key, iv, enckey);
     const auto* contentKeyId = rights->id;
@@ -419,10 +421,11 @@ std::string SaKeyImportTypejBase::generate_typej_v2(
         const std::vector<uint8_t>& key,
         const std::vector<uint8_t>& mackey,
         const std::vector<uint8_t>& enckey,
-        bool valid_signature) {
+        bool valid_signature,
+        const std::string& transport_iv_b64) {
 
     std::string const hdr = generate_header();
-    std::string body = generate_body_v2(cipher_algorithm, rights, key, enckey);
+    std::string body = generate_body_v2(cipher_algorithm, rights, key, enckey, transport_iv_b64);
 
     std::vector<uint8_t> mac_bytes(SHA256_DIGEST_LENGTH);
     if (valid_signature) {
@@ -447,10 +450,11 @@ std::string SaKeyImportTypejBase::generate_typej_v3(
         const std::vector<uint8_t>& key,
         const std::vector<uint8_t>& mackey,
         const std::vector<uint8_t>& enckey,
-        bool valid_signature) {
+        bool valid_signature,
+        const std::string& transport_iv_b64) {
 
     std::string const hdr = generate_header();
-    std::string body = generate_body_v3(cipher_algorithm, rights, entitled_ta_ids, key, enckey);
+    std::string body = generate_body_v3(cipher_algorithm, rights, entitled_ta_ids, key, enckey, transport_iv_b64);
 
     std::vector<uint8_t> mac_bytes(SHA256_DIGEST_LENGTH);
     if (valid_signature) {
@@ -957,6 +961,13 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(SaKeyImportTypejTest, SaKeyImportTypejTaIdRangeTest,
     ::testing::Range(0, MAX_NUM_ALLOWED_TA_IDS + 1));
+
+INSTANTIATE_TEST_SUITE_P(
+        SaKeyImportTypejTest,
+        SaKeyImportTypejIvLengthTest,
+        ::testing::Combine(
+                ::testing::Values(2, 3),                        // container version
+                ::testing::Values(8, 15, AES_BLOCK_SIZE, 32))); // contentKeyTransportIv length in bytes
 
 #ifdef ENABLE_SOC_KEY_TESTS
 
