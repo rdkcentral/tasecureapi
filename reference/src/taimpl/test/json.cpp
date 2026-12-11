@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,6 +21,48 @@
 #include "gtest/gtest.h"
 
 namespace {
+    std::string map_with_members(size_t count) {
+        std::string json = "{";
+        for (size_t i = 0; i < count; ++i) {
+            if (i > 0) {
+                json += ",";
+            }
+
+            json += "\"k" + std::to_string(i) + "\":" + std::to_string(i);
+        }
+
+        json += "}";
+        return json;
+    }
+
+    TEST(Json, parseMapAtMemberLimit) {
+        std::string const json = map_with_members(128);
+
+        json_value_t* value = json_parse_bytes(json.c_str(), json.size());
+        ASSERT_NE(value, nullptr);
+        EXPECT_EQ(json_value_get_type(value), JSON_TYPE_MAP);
+
+        size_t size;
+        json_key_value_t* map = json_value_as_map(&size, value);
+        EXPECT_NE(map, nullptr);
+        EXPECT_EQ(size, 128U);
+        if (map != nullptr) {
+            EXPECT_STREQ(map[127].key, "k127");
+            EXPECT_EQ(json_value_as_integer(map[127].value), 127);
+        }
+
+        json_value_free(value);
+        memory_internal_free(map);
+    }
+
+    TEST(Json, parseMapOverMemberLimit) {
+        std::string const json = map_with_members(129);
+
+        json_value_t* value = json_parse_bytes(json.c_str(), json.size());
+        EXPECT_EQ(value, nullptr);
+        json_value_free(value);
+    }
+
     TEST(Json, parseBoolTrue) {
         const char* json = "true";
 
