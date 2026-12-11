@@ -1,0 +1,34 @@
+name: Build Component in Native Environment
+
+on:
+  push:
+    branches: [ main, 'sprint/**', 'release/**', develop ]
+  pull_request:
+    branches: [ main, 'sprint/**', 'release/**', topic/RDK*, develop ]
+
+jobs:
+  build-tasecureapi-on-pr:
+    name: Build tasecureapi component in GitHub rdkcentral
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/rdkcentral/docker-rdk-ci:latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: native build
+        run: |
+          chmod +x build_dependencies.sh cov_build.sh
+          sh -e build_dependencies.sh
+          sh -e cov_build.sh
+
+      - name: Upload native build coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-build-coverage
+          path: |
+            reference/cmake-build-coverity/**/compile_commands.json
+            reference/cmake-build-coverity/*-sources.txt
+          if-no-files-found: warn
