@@ -225,6 +225,7 @@ if (BUILD_TESTS)
             test/slots.cpp
             test/ta_invoke_cipher.cpp
             test/ta_sa_init.cpp
+            test/ta_invoke_process_common_encryption.cpp
 	    test/ta_sa_svp_crypto.cpp
 	    test/ta_sa_svp_crypto.h
         )
