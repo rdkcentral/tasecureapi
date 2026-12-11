@@ -25,6 +25,8 @@
 #include <yajl/yajl_version.h>
 
 #define MAX_KEY_LENGTH 255 // NOLINT
+#define MAX_MAP_MEMBERS 128 // NOLINT
+#define MAX_JSON_DEPTH 16 // NOLINT
 
 struct json_value_s {
     json_type_e type;
@@ -110,22 +112,23 @@ static json_map_t* json_map_new() {
 }
 
 static void json_map_free(json_map_t* map) {
-    if (map == NULL) {
-        return;
+    while (map != NULL) {
+        json_map_t* next = map->next;
+        memory_internal_free(map->key);
+        json_value_free(map->value);
+        memory_internal_free(map);
+        map = next;
     }
-
-    memory_internal_free(map->key);
-    json_value_free(map->value);
-    json_map_free(map->next);
-    memory_internal_free(map);
 }
 
 static size_t json_map_size(const json_map_t* map) {
-    if (map->next == NULL) {
-        return 0;
+    size_t size = 0;
+    while (map->next != NULL) {
+        ++size;
+        map = map->next;
     }
 
-    return 1 + json_map_size(map->next);
+    return size;
 }
 
 static json_map_t* json_map_last_key_value(json_map_t* map) {
@@ -133,11 +136,11 @@ static json_map_t* json_map_last_key_value(json_map_t* map) {
         return NULL;
     }
 
-    if (map->next == NULL) {
-        return map;
+    while (map->next != NULL) {
+        map = map->next;
     }
 
-    return json_map_last_key_value(map->next);
+    return map;
 }
 
 static json_map_t* json_map_add_key_value(json_map_t* map) {
@@ -332,6 +335,7 @@ static json_stack_t* json_stack_pop(
 typedef struct {
     yajl_handle yajl;
     json_stack_t* stack;
+    size_t depth;
     json_value_t* root;
 } json_parse_context_t;
 
@@ -404,6 +408,11 @@ static json_stack_t* json_parse_context_push(
         return NULL;
     }
 
+    if (context->depth >= MAX_JSON_DEPTH) {
+        ERROR("Maximum nesting depth exceeded");
+        return NULL;
+    }
+
     json_stack_t* new_stack = json_stack_push(context->stack);
     if (new_stack == NULL) {
         ERROR("json_stack_push failed");
@@ -413,6 +422,7 @@ static json_stack_t* json_parse_context_push(
     json_stack_set_value(new_stack, val);
 
     context->stack = new_stack;
+    ++context->depth;
 
     return context->stack;
 }
@@ -481,6 +491,7 @@ static json_stack_t* json_parse_context_pop(json_parse_context_t* context) {
 
     json_value_t* value = NULL;
     context->stack = json_stack_pop(context->stack, &value);
+    --context->depth;
 
     json_parse_context_set_value(context, value);
 
@@ -799,6 +810,11 @@ static int map_key_callback(
 
     if (key_length > MAX_KEY_LENGTH) {
         ERROR("Invalid key_length");
+        return 0;
+    }
+
+    if (json_map_size((const json_map_t*) session->stack->value->payload) >= MAX_MAP_MEMBERS) {
+        ERROR("Too many map members");
         return 0;
     }
 
