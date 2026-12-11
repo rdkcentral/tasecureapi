@@ -250,6 +250,11 @@ sa_status ta_sa_key_provision_netflix(
 
 #define PROVISION_MAX_BUFFERS 4
 
+// Upper bound for one nested provisioning buffer (an SoC key container or a certificate). This is an estimate
+// with headroom: the tests use 4 KB certificates and an RSA-4096 SoC container is a few KB. With at most
+// PROVISION_MAX_BUFFERS buffers, the total is bounded by 4 * 16 KiB.
+#define PROVISION_MAX_BUFFER_SIZE 16384
+
 // A buffer that a provisioning object references through a pointer and a length.
 typedef struct {
     void** buffer;
@@ -418,9 +423,19 @@ sa_status ta_sa_key_provision(
     // The cached object still points to caller memory. Cache the referenced buffers too.
     provision_buffer_t buffers[PROVISION_MAX_BUFFERS];
     const size_t buffers_count = provision_get_buffers(ta_key_type, object, buffers);
-    size_t copied_count = 0;
+
+    // Reject oversize buffers before any copy starts.
     sa_status status = SA_STATUS_OK;
-    for (; copied_count < buffers_count; copied_count++) {
+    for (size_t i = 0; i < buffers_count; i++) {
+        if (buffers[i].length > PROVISION_MAX_BUFFER_SIZE) {
+            ERROR("Invalid provisioning buffer length");
+            status = SA_STATUS_INVALID_PARAMETER;
+            break;
+        }
+    }
+
+    size_t copied_count = 0;
+    for (; status == SA_STATUS_OK && copied_count < buffers_count; copied_count++) {
         status = provision_copy_buffer(&buffers[copied_count]);
         if (status != SA_STATUS_OK) {
             break;
