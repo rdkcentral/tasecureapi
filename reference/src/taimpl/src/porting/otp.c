@@ -534,7 +534,7 @@ sa_status unwrap_aes_gcm_internal(
         return SA_STATUS_NULL_PARAMETER;
     }
 
-    if (tag_length > AES_BLOCK_SIZE) {
+    if (tag_length != AES_BLOCK_SIZE) {
         ERROR("Invalid tag_length");
         return SA_STATUS_INVALID_PARAMETER;
     }
