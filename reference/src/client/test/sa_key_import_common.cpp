@@ -623,10 +623,11 @@ std::string SaKeyImportSocBase::generate_raw_container(
         const std::string& c1_b64,
         const std::string& c2_b64,
         const std::string& c3_b64,
-        const std::string& key_type) {
+        const std::string& key_type,
+        size_t mac_length) {
 
     auto encrypted_key = random(SYM_128_KEY_SIZE);
-    auto tag = random(MAX_GCM_TAG_LENGTH);
+    auto tag = random(mac_length);
 
     std::ostringstream oss;
     oss << R"({"containerVersion": 5, "keyType": ")" << key_type << R"(", "encryptedKey": ")"
