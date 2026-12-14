@@ -25,6 +25,9 @@
 #include <yajl/yajl_version.h>
 
 #define MAX_KEY_LENGTH 255 // NOLINT
+#define MAX_MAP_MEMBERS 128 // NOLINT
+#define MAX_ARRAY_ELEMENTS 128 // NOLINT
+#define MAX_JSON_DEPTH 16 // NOLINT
 
 struct json_value_s {
     json_type_e type;
@@ -110,22 +113,23 @@ static json_map_t* json_map_new() {
 }
 
 static void json_map_free(json_map_t* map) {
-    if (map == NULL) {
-        return;
+    while (map != NULL) {
+        json_map_t* next = map->next;
+        memory_internal_free(map->key);
+        json_value_free(map->value);
+        memory_internal_free(map);
+        map = next;
     }
-
-    memory_internal_free(map->key);
-    json_value_free(map->value);
-    json_map_free(map->next);
-    memory_internal_free(map);
 }
 
 static size_t json_map_size(const json_map_t* map) {
-    if (map->next == NULL) {
-        return 0;
+    size_t size = 0;
+    while (map->next != NULL) {
+        ++size;
+        map = map->next;
     }
 
-    return 1 + json_map_size(map->next);
+    return size;
 }
 
 static json_map_t* json_map_last_key_value(json_map_t* map) {
@@ -133,11 +137,11 @@ static json_map_t* json_map_last_key_value(json_map_t* map) {
         return NULL;
     }
 
-    if (map->next == NULL) {
-        return map;
+    while (map->next != NULL) {
+        map = map->next;
     }
 
-    return json_map_last_key_value(map->next);
+    return map;
 }
 
 static json_map_t* json_map_add_key_value(json_map_t* map) {
@@ -201,21 +205,22 @@ static json_array_t* json_array_new() {
 }
 
 static void json_array_free(json_array_t* array) {
-    if (array == NULL) {
-        return;
+    while (array != NULL) {
+        json_array_t* next = array->next;
+        json_value_free(array->value);
+        memory_internal_free(array);
+        array = next;
     }
-
-    json_array_free(array->next);
-    json_value_free(array->value);
-    memory_internal_free(array);
 }
 
 static size_t json_array_size(const json_array_t* array) {
-    if (array->next == NULL) {
-        return 0;
+    size_t size = 0;
+    while (array->next != NULL) {
+        ++size;
+        array = array->next;
     }
 
-    return 1 + json_array_size(array->next);
+    return size;
 }
 
 static void json_array_set_value(json_array_t* array, json_value_t* value) {
@@ -233,11 +238,11 @@ static json_array_t* json_array_last(json_array_t* array) {
         return NULL;
     }
 
-    if (array->next == NULL) {
-        return array;
+    while (array->next != NULL) {
+        array = array->next;
     }
 
-    return json_array_last(array->next);
+    return array;
 }
 
 static json_array_t* json_array_add(
@@ -332,6 +337,7 @@ static json_stack_t* json_stack_pop(
 typedef struct {
     yajl_handle yajl;
     json_stack_t* stack;
+    size_t depth;
     json_value_t* root;
 } json_parse_context_t;
 
@@ -404,6 +410,11 @@ static json_stack_t* json_parse_context_push(
         return NULL;
     }
 
+    if (context->depth >= MAX_JSON_DEPTH) {
+        ERROR("Maximum nesting depth exceeded");
+        return NULL;
+    }
+
     json_stack_t* new_stack = json_stack_push(context->stack);
     if (new_stack == NULL) {
         ERROR("json_stack_push failed");
@@ -413,11 +424,12 @@ static json_stack_t* json_parse_context_push(
     json_stack_set_value(new_stack, val);
 
     context->stack = new_stack;
+    ++context->depth;
 
     return context->stack;
 }
 
-static void json_parse_context_set_value(
+static int json_parse_context_set_value(
         json_parse_context_t* context,
         json_value_t* value) {
     do {
@@ -428,7 +440,7 @@ static void json_parse_context_set_value(
 
         if (context->stack == NULL) {
             json_parse_context_set_root(context, value);
-            return;
+            return 1;
         }
 
         // stack exists, but no value set. should never get here
@@ -446,7 +458,7 @@ static void json_parse_context_set_value(
             }
 
             json_map_set_value(obj, value);
-            return;
+            return 1;
         }
 
         // array
@@ -457,8 +469,17 @@ static void json_parse_context_set_value(
                 break;
             }
 
-            json_array_add(arr, value);
-            return;
+            if (json_array_size(arr) >= MAX_ARRAY_ELEMENTS) {
+                ERROR("Too many array elements");
+                break;
+            }
+
+            if (json_array_add(arr, value) == NULL) {
+                ERROR("json_array_add failed");
+                break;
+            }
+
+            return 1;
         }
 
         ERROR("Invalid context stack state detected");
@@ -466,25 +487,25 @@ static void json_parse_context_set_value(
 
     // since an error was detected, free the val
     json_value_free(value);
+    return 0;
 }
 
-static json_stack_t* json_parse_context_pop(json_parse_context_t* context) {
+static int json_parse_context_pop(json_parse_context_t* context) {
     if (context == NULL) {
         ERROR("NULL context");
-        return NULL;
+        return 0;
     }
 
     if (context->stack == NULL) {
         ERROR("NULL stack");
-        return NULL;
+        return 0;
     }
 
     json_value_t* value = NULL;
     context->stack = json_stack_pop(context->stack, &value);
+    --context->depth;
 
-    json_parse_context_set_value(context, value);
-
-    return context->stack;
+    return json_parse_context_set_value(context, value);
 }
 
 static char* string_new(
@@ -687,9 +708,7 @@ static int bool_callback(
         return 0;
     }
 
-    json_parse_context_set_value(session, value);
-
-    return 1;
+    return json_parse_context_set_value(session, value);
 }
 
 static int double_callback(
@@ -703,9 +722,7 @@ static int double_callback(
         return 0;
     }
 
-    json_parse_context_set_value(session, value);
-
-    return 1;
+    return json_parse_context_set_value(session, value);
 }
 
 #if YAJL_MAJOR < 2
@@ -725,17 +742,13 @@ static int integer_callback(
         return 0;
     }
 
-    json_parse_context_set_value(session, value);
-
-    return 1;
+    return json_parse_context_set_value(session, value);
 }
 
 static int null_callback(void* context) {
     json_parse_context_t* session = (json_parse_context_t*) context;
 
-    json_parse_context_set_value(session, NULL);
-
-    return 1;
+    return json_parse_context_set_value(session, NULL);
 }
 
 #if YAJL_MAJOR < 2
@@ -758,9 +771,7 @@ static int string_callback(
         return 0;
     }
 
-    json_parse_context_set_value(session, value);
-
-    return 1;
+    return json_parse_context_set_value(session, value);
 }
 
 #if YAJL_MAJOR < 2
@@ -802,6 +813,11 @@ static int map_key_callback(
         return 0;
     }
 
+    if (json_map_size((const json_map_t*) session->stack->value->payload) >= MAX_MAP_MEMBERS) {
+        ERROR("Too many map members");
+        return 0;
+    }
+
     json_map_t* new_key_value = json_map_add_key_value((json_map_t*) session->stack->value->payload);
     if (new_key_value == NULL) {
         ERROR("json_map_add_key_value failed");
@@ -834,8 +850,7 @@ static int start_map_callback(void* context) {
 
 static int end_map_callback(void* context) {
     json_parse_context_t* session = (json_parse_context_t*) context;
-    json_parse_context_pop(session);
-    return 1;
+    return json_parse_context_pop(session);
 }
 
 static int start_array_callback(void* context) {
@@ -859,8 +874,7 @@ static int start_array_callback(void* context) {
 
 static int end_array_callback(void* context) {
     json_parse_context_t* session = (json_parse_context_t*) context;
-    json_parse_context_pop(session);
-    return 1;
+    return json_parse_context_pop(session);
 }
 
 json_value_t* json_parse_bytes(
