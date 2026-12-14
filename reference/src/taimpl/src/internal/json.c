@@ -474,7 +474,11 @@ static int json_parse_context_set_value(
                 break;
             }
 
-            json_array_add(arr, value);
+            if (json_array_add(arr, value) == NULL) {
+                ERROR("json_array_add failed");
+                break;
+            }
+
             return 1;
         }
 
