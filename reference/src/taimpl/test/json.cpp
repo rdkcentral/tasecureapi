@@ -49,6 +49,48 @@ namespace {
         return json;
     }
 
+    std::string array_with_elements(size_t count, const std::string& element) {
+        std::string json = "[";
+        for (size_t i = 0; i < count; ++i) {
+            if (i > 0) {
+                json += ",";
+            }
+
+            json += element;
+        }
+
+        json += "]";
+        return json;
+    }
+
+    TEST(Json, parseArrayAtElementLimit) {
+        std::string const json = array_with_elements(128, "7");
+
+        json_value_t* value = json_parse_bytes(json.c_str(), json.size());
+        ASSERT_NE(value, nullptr);
+        EXPECT_EQ(json_value_get_type(value), JSON_TYPE_ARRAY);
+
+        size_t size;
+        json_value_t** array = json_value_as_array(&size, value);
+        EXPECT_NE(array, nullptr);
+        EXPECT_EQ(size, 128U);
+        if (array != nullptr) {
+            EXPECT_EQ(json_value_as_integer(array[127]), 7);
+        }
+
+        json_value_free(value);
+        memory_internal_free(array);
+    }
+
+    TEST(Json, parseArrayOverElementLimit) {
+        for (std::string const element : {"7", "\"s\"", "null", "[]", "{}"}) {
+            std::string const json = array_with_elements(129, element);
+            json_value_t* value = json_parse_bytes(json.c_str(), json.size());
+            EXPECT_EQ(value, nullptr) << "element: " << element;
+            json_value_free(value);
+        }
+    }
+
     TEST(Json, parseMapAtMemberLimit) {
         std::string const json = map_with_members(128);
 
