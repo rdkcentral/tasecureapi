@@ -116,7 +116,7 @@ static sa_status cipher_set_oaep_parameters(
     cipher->oaep_digest_algorithm = digest_algorithm;
     cipher->oaep_mgf1_digest_algorithm = mgf1_digest_algorithm;
 
-    if (label != NULL) {
+    if (label != NULL && label_length > 0) {
         cipher->oaep_label = memory_secure_alloc(label_length);
         if (cipher->oaep_label == NULL) {
             ERROR("memory_secure_alloc failed");
