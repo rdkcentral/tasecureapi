@@ -53,3 +53,43 @@ jobs:
       run: cmake --build reference/cmake-build-32
     - name: test
       run: cmake --build reference/cmake-build-32 --target test
+
+  core-32bit-client-64bit-ta:
+    runs-on: ubuntu-22.04
+
+    steps:
+    - uses: actions/checkout@v3
+    - name: Install 32-bit toolchain and dependencies
+      run: |
+        sudo dpkg --add-architecture i386
+        sudo apt-get update
+        sudo apt-get install -y gcc-multilib g++-multilib libssl-dev:i386 libyajl-dev:i386 libssl-dev libyajl-dev
+    - name: config 64-bit TA server
+      run: >-
+        cmake
+        -S reference
+        -B reference/cmake-build-ta
+        -DENABLE_SOC_KEY_TESTS=1
+        -DBUILD_TA_SERVER=ON
+        -DBUILD_TESTS=OFF
+    - name: build 64-bit TA server
+      run: cmake --build reference/cmake-build-ta --target ta_server
+    - name: config 32-bit client
+      # The 32-bit client library forwards TA calls to the 64-bit ta_server process.
+      env:
+        PKG_CONFIG_LIBDIR: /usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig
+      run: >-
+        cmake
+        -S reference
+        -B reference/cmake-build-32-ta
+        -DCMAKE_C_FLAGS=-m32
+        -DCMAKE_CXX_FLAGS=-m32
+        -DENABLE_SOC_KEY_TESTS=1
+        -DTA_PROXY=ON
+        -DTA_SERVER_PATH=${{ github.workspace }}/reference/cmake-build-ta/src/taimpl/ta_server
+    - name: build 32-bit client
+      run: cmake --build reference/cmake-build-32-ta --target saclienttest
+    - name: test
+      # The provisioning tests pass structures that contain pointers to the TA, which cannot cross the process boundary.
+      working-directory: reference/cmake-build-32-ta/src/client
+      run: ./saclienttest --gtest_filter=-SaKeyProvision*

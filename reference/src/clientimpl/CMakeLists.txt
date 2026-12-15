@@ -47,7 +47,6 @@ find_package(Threads REQUIRED)
 set(SACLIENTIMPL_SOURCES
         src/internal/client.c
         src/internal/client.h
-        src/porting/ta_client.c
         src/porting/ta_client.h
         src/porting/sa_key_provision_impl.c
         src/sa_crypto_cipher_init.c
@@ -95,6 +94,12 @@ if(ENABLE_SVP)
         )
 endif()
 
+if(TA_PROXY)
+    list(APPEND SACLIENTIMPL_SOURCES src/porting/ta_client_proxy.c)
+else()
+    list(APPEND SACLIENTIMPL_SOURCES src/porting/ta_client.c)
+endif()
+
 add_library(saclientimpl STATIC ${SACLIENTIMPL_SOURCES})
 
 target_include_directories(saclientimpl
@@ -114,9 +119,16 @@ target_link_libraries(saclientimpl
         ${OPENSSL_CRYPTO_LIBRARY}
         ${CMAKE_THREAD_LIBS_INIT}
         ${YAJL_LIBRARY}
-        taimpl
         util
         )
+
+if(TA_PROXY)
+    if(TA_SERVER_PATH)
+        target_compile_definitions(saclientimpl PRIVATE TA_SERVER_DEFAULT_PATH="${TA_SERVER_PATH}")
+    endif()
+else()
+    target_link_libraries(saclientimpl PRIVATE taimpl)
+endif()
 
 if (COVERAGE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_link_libraries(saclientimpl

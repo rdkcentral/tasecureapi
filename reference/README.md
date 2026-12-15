@@ -130,6 +130,27 @@ cd cmake-build
 ctest -T memcheck
 ```
 
+### Client and TA with different bitness
+
+By default, saclientimpl links taimpl, so the client library and the TA have the same bitness. To test a client
+library with a different bitness than the TA (for example a 32-bit client and a 64-bit TA), the client library can
+forward the TA calls to a separate TA server process (ta_server) over a Unix socket. This uses two builds:
+
+```
+# 64-bit TA server
+cmake -S . -B cmake-build-ta -DBUILD_TA_SERVER=ON -DBUILD_TESTS=OFF
+cmake --build cmake-build-ta --target ta_server
+
+# 32-bit client library and tests that use the TA server
+cmake -S . -B cmake-build-32 -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32 -DTA_PROXY=ON \
+    -DTA_SERVER_PATH=$PWD/cmake-build-ta/src/taimpl/ta_server
+cmake --build cmake-build-32 --target saclienttest
+```
+
+The client library starts the TA server when the session opens and stops it when the session closes. The
+SA_TA_SERVER environment variable overrides TA_SERVER_PATH. taimpltest is not built when TA_PROXY is on, because it
+calls taimpl directly. Pass the same -DENABLE_SOC_KEY_TESTS and -DENABLE_SVP options to both builds.
+
 ### Install
 
 To install SecApi 3 (libsaclient), run a cmake install with an optional --prefix argument to
