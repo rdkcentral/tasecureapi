@@ -739,7 +739,8 @@ static sa_status ta_sa_crypto_cipher_init_rsa_oaep(
         return SA_STATUS_NULL_PARAMETER;
     }
 
-    if (parameters->label == NULL && parameters->label_length != 0) {
+    if ((parameters->label == NULL && parameters->label_length != 0) ||
+            parameters->label_length > RSA_OAEP_MAX_LABEL_LENGTH) {
         ERROR("Invalid label_length");
         return SA_STATUS_INVALID_PARAMETER;
     }
