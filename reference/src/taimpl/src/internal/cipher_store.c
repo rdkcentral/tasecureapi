@@ -101,7 +101,7 @@ const sa_rights* cipher_get_key_rights(const cipher_t* cipher) {
     return &header->rights;
 }
 
-sa_status cipher_set_oaep_parameters(
+static sa_status cipher_set_oaep_parameters(
         cipher_t* cipher,
         sa_digest_algorithm digest_algorithm,
         sa_digest_algorithm mgf1_digest_algorithm,
