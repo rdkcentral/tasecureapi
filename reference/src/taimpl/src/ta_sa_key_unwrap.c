@@ -392,7 +392,7 @@ static sa_status ta_sa_key_unwrap_aes_gcm(
         return SA_STATUS_NULL_PARAMETER;
     }
 
-    if (algorithm_parameters->tag_length > AES_BLOCK_SIZE) {
+    if (algorithm_parameters->tag_length != AES_BLOCK_SIZE) {
         ERROR("Invalid tag_length");
         return SA_STATUS_INVALID_PARAMETER;
     }
