@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,6 +24,44 @@
 using namespace client_test_helpers;
 
 namespace {
+    sa_status init_rsa_oaep_with_label(size_t label_length) {
+        auto clear_key = sample_rsa_2048_pkcs8();
+
+        sa_rights rights;
+        sa_rights_set_allow_all(&rights);
+
+        auto key = create_sa_key_rsa(&rights, clear_key);
+        if (key == nullptr)
+            return SA_STATUS_INTERNAL_ERROR;
+
+        if (*key == UNSUPPORTED_KEY)
+            return SA_STATUS_OPERATION_NOT_SUPPORTED;
+
+        auto cipher = create_uninitialized_sa_crypto_cipher_context();
+        if (cipher == nullptr)
+            return SA_STATUS_INTERNAL_ERROR;
+
+        auto label = random(label_length);
+        sa_cipher_parameters_rsa_oaep parameters = {SA_DIGEST_ALGORITHM_SHA256, SA_DIGEST_ALGORITHM_SHA256,
+                label.data(), label.size()};
+        return sa_crypto_cipher_init(cipher.get(), SA_CIPHER_ALGORITHM_RSA_OAEP, SA_CIPHER_MODE_DECRYPT, *key,
+                &parameters);
+    }
+
+    TEST_F(SaCryptoCipherWithoutSvpTest, initRsaOaepAcceptsMaxLabelLength) {
+        sa_status const status = init_rsa_oaep_with_label(RSA_OAEP_MAX_LABEL_LENGTH);
+        if (status == SA_STATUS_OPERATION_NOT_SUPPORTED)
+            GTEST_SKIP() << "Cipher algorithm not supported";
+        ASSERT_EQ(status, SA_STATUS_OK);
+    }
+
+    TEST_F(SaCryptoCipherWithoutSvpTest, initRsaOaepFailsLabelTooLong) {
+        sa_status const status = init_rsa_oaep_with_label(RSA_OAEP_MAX_LABEL_LENGTH + 1);
+        if (status == SA_STATUS_OPERATION_NOT_SUPPORTED)
+            GTEST_SKIP() << "Cipher algorithm not supported";
+        ASSERT_EQ(status, SA_STATUS_INVALID_PARAMETER);
+    }
+
     TEST_F(SaCryptoCipherWithoutSvpTest, initRsaOaepFailsInvalidMode) {
         auto clear_key = sample_rsa_1024_pkcs8();
 
