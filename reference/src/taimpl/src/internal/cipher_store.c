@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -344,6 +344,7 @@ sa_status cipher_store_add_asymmetric_key(
         sa_cipher_algorithm cipher_algorithm,
         sa_cipher_mode cipher_mode,
         stored_key_t* stored_key,
+        const sa_cipher_parameters_rsa_oaep* oaep_parameters,
         const sa_uuid* caller_uuid) {
 
     if (context == NULL) {
@@ -354,6 +355,11 @@ sa_status cipher_store_add_asymmetric_key(
 
     if (store == NULL) {
         ERROR("NULL store");
+        return SA_STATUS_NULL_PARAMETER;
+    }
+
+    if (cipher_algorithm == SA_CIPHER_ALGORITHM_RSA_OAEP && oaep_parameters == NULL) {
+        ERROR("NULL oaep_parameters");
         return SA_STATUS_NULL_PARAMETER;
     }
 
@@ -389,12 +395,16 @@ sa_status cipher_store_add_asymmetric_key(
 
         cipher->cipher_algorithm = cipher_algorithm;
         cipher->cipher_mode = cipher_mode;
-        cipher->stored_key = stored_key;
-        if (cipher->stored_key == NULL) {
-            ERROR("cipher_alloc failed");
-            break;
+        if (cipher_algorithm == SA_CIPHER_ALGORITHM_RSA_OAEP) {
+            status = cipher_set_oaep_parameters(cipher, oaep_parameters->digest_algorithm,
+                    oaep_parameters->mgf1_digest_algorithm, oaep_parameters->label, oaep_parameters->label_length);
+            if (status != SA_STATUS_OK) {
+                ERROR("cipher_set_oaep_parameters failed");
+                break;
+            }
         }
 
+        cipher->stored_key = stored_key;
         status = object_store_add(context, store, cipher, caller_uuid);
         if (status != SA_STATUS_OK) {
             // Let the caller free the stored_key to avoid a crash.
