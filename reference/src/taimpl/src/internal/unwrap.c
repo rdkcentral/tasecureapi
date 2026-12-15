@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2019-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -781,6 +781,20 @@ sa_status unwrap_rsa(
         return SA_STATUS_NULL_PARAMETER;
     }
 
+    sa_unwrap_parameters_rsa_oaep* oaep_parameters = (sa_unwrap_parameters_rsa_oaep*) algorithm_parameters;
+    if (cipher_algorithm == SA_CIPHER_ALGORITHM_RSA_OAEP) {
+        if (oaep_parameters == NULL) {
+            ERROR("NULL algorithm_parameters");
+            return SA_STATUS_INVALID_PARAMETER;
+        }
+
+        if ((oaep_parameters->label == NULL && oaep_parameters->label_length != 0) ||
+                oaep_parameters->label_length > RSA_OAEP_MAX_LABEL_LENGTH) {
+            ERROR("Invalid label_length");
+            return SA_STATUS_INVALID_PARAMETER;
+        }
+    }
+
     sa_status status;
     uint8_t* unwrapped_key = NULL;
     do {
@@ -793,18 +807,6 @@ sa_status unwrap_rsa(
 
         size_t unwrapped_key_length = in_length;
         if (cipher_algorithm == SA_CIPHER_ALGORITHM_RSA_OAEP) {
-            if (algorithm_parameters == NULL) {
-                ERROR("NULL algorithm_parameters");
-                status = SA_STATUS_INVALID_PARAMETER;
-                break;
-            }
-
-            sa_unwrap_parameters_rsa_oaep* oaep_parameters = (sa_unwrap_parameters_rsa_oaep*) algorithm_parameters;
-            if (oaep_parameters->label == NULL && oaep_parameters->label_length != 0) {
-                ERROR("Invalid label_length");
-                return SA_STATUS_INVALID_PARAMETER;
-            }
-
             status = rsa_decrypt_oaep(unwrapped_key, &unwrapped_key_length, stored_key_wrapping,
                     oaep_parameters->digest_algorithm, oaep_parameters->mgf1_digest_algorithm,
                     oaep_parameters->label, oaep_parameters->label_length, in, in_length);

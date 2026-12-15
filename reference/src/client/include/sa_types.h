@@ -860,7 +860,7 @@ typedef struct {
     sa_digest_algorithm mgf1_digest_algorithm;
     /** Label. May be NULL */
     void* label;
-    /** Label length. 0 if label is NULL. */
+    /** Label length. 0 if label is NULL. At most RSA_OAEP_MAX_LABEL_LENGTH. */
     size_t label_length;
 } sa_unwrap_parameters_rsa_oaep;
 
