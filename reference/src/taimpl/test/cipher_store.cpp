@@ -89,6 +89,39 @@ namespace {
                 label);
     }
 
+    TEST(CipherStoreAddAsymmetricKey, treatsEmptyOaepLabelAsNoLabel) {
+        std::shared_ptr<cipher_store_t> const store(cipher_store_init(32), cipher_store_shutdown);
+        ASSERT_NE(store, nullptr);
+
+        stored_key_t* stored_key = import_symmetric_key();
+        ASSERT_NE(stored_key, nullptr);
+
+        uint8_t label_buffer[1] = {0};
+        sa_cipher_parameters_rsa_oaep const parameters = {SA_DIGEST_ALGORITHM_SHA256, SA_DIGEST_ALGORITHM_SHA256,
+                label_buffer, 0};
+        sa_crypto_cipher_context context = INVALID_HANDLE;
+        sa_status status = cipher_store_add_asymmetric_key(&context, store.get(), SA_CIPHER_ALGORITHM_RSA_OAEP,
+                SA_CIPHER_MODE_DECRYPT, stored_key, &parameters, ta_uuid());
+        if (status != SA_STATUS_OK)
+            stored_key_free(stored_key);
+
+        ASSERT_EQ(status, SA_STATUS_OK);
+
+        cipher_t* cipher = nullptr;
+        ASSERT_EQ(cipher_store_acquire_exclusive(&cipher, store.get(), context, ta_uuid()), SA_STATUS_OK);
+        sa_digest_algorithm digest_algorithm;
+        sa_digest_algorithm mgf1_digest_algorithm;
+        const void* stored_label = label_buffer;
+        size_t stored_label_length = 1;
+        status = cipher_get_oaep_parameters(cipher, &digest_algorithm, &mgf1_digest_algorithm, &stored_label,
+                &stored_label_length);
+        cipher_store_release_exclusive(store.get(), context, cipher, ta_uuid());
+
+        ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_EQ(stored_label, nullptr);
+        ASSERT_EQ(stored_label_length, 0);
+    }
+
     TEST(CipherStoreAddAsymmetricKey, failedOaepLabelCopyLeavesKeyWithCaller) {
 #ifdef ADDRESS_SANITIZER
         GTEST_SKIP() << "AddressSanitizer reports an allocation this large as an error";
