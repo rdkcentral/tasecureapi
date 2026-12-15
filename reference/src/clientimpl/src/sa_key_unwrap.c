@@ -183,8 +183,8 @@ sa_status sa_key_unwrap(
                     continue; // NOLINT
                 }
 
-                if (parameters_aes_gcm->tag_length > AES_BLOCK_SIZE) {
-                    ERROR("tag_length is too large");
+                if (parameters_aes_gcm->tag_length != AES_BLOCK_SIZE) {
+                    ERROR("tag_length is not 16");
                     status = SA_STATUS_INVALID_PARAMETER;
                     continue; // NOLINT
                 }
