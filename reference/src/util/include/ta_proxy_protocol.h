@@ -25,7 +25,7 @@
  * bitness (for example 64-bit). All fields have a fixed width and the structures are packed, so the layout is the same
  * for 32-bit and 64-bit builds. Pointers are never sent. The payload of each memory reference is sent as bytes.
  *
- * Request:  ta_proxy_request_header, then the payload of each IN and INOUT parameter, in parameter order.
+ * Request:  ta_proxy_request_header, then the payload of each memory reference parameter, in parameter order.
  * Response: ta_proxy_response_header, then the payload of each OUT and INOUT parameter, in parameter order.
  */
 
@@ -77,11 +77,14 @@ typedef struct {
 #pragma pack(pop)
 
 /**
- * Checks if the data of a parameter is sent from the client to the TA.
+ * Checks if the data of a parameter is sent from the client to the TA. The data of an OUT parameter is sent too. When
+ * the TA runs in the client process, it writes into the buffer of the client and the bytes that it does not write keep
+ * their value. The TA server must give the TA a buffer with the same content to get the same result.
  */
 static inline bool ta_proxy_param_is_input(uint32_t param_type) {
     return param_type == TEEC_MEMREF_TEMP_INPUT || param_type == TEEC_MEMREF_TEMP_INOUT ||
-           param_type == TEEC_MEMREF_PARTIAL_INPUT || param_type == TEEC_MEMREF_PARTIAL_INOUT ||
+           param_type == TEEC_MEMREF_TEMP_OUTPUT || param_type == TEEC_MEMREF_PARTIAL_INPUT ||
+           param_type == TEEC_MEMREF_PARTIAL_INOUT || param_type == TEEC_MEMREF_PARTIAL_OUTPUT ||
            param_type == TEEC_MEMREF_WHOLE;
 }
 

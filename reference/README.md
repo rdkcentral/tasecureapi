@@ -153,6 +153,8 @@ calls taimpl directly. Pass the same -DENABLE_SOC_KEY_TESTS and -DENABLE_SVP opt
 
 The proxy copies the contents of each memory reference unchanged (see util/include/ta_proxy_protocol.h), so:
 
+* The contents of OUT buffers are sent to the TA too, so the bytes that the TA does not write keep their value, as when
+  the TA runs in the client process.
 * The TA command structures in sa_ta_types.h must have the same layout for the client and the TA. They use
   fixed-width types, and every 64-bit member is declared as sa_uint64_t or with SA_ALIGNED_8, because uint64_t is only
   4-byte aligned on 32-bit x86. Do not use size_t, long or pointers in these structures. SA_TA_LAYOUT_CHECK in
