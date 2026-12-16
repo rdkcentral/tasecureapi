@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2019-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -901,7 +901,7 @@ sa_status unwrap_ec(
             break;
         }
 
-        unsigned long total_length;
+        size_t total_length;
         if (add_overflow(algorithm_parameters->offset, algorithm_parameters->key_length, &total_length)) {
             ERROR("Integer overflow");
             status = SA_STATUS_INVALID_PARAMETER;

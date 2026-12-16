@@ -40,7 +40,7 @@ extern "C" {
 
 typedef uint64_t slot_t; // NOLINT
 
-#define SLOT_INVALID ((slot_t) ULONG_MAX)
+#define SLOT_INVALID ((slot_t) UINT64_MAX)
 
 typedef struct slots_s slots_t;
 

@@ -130,6 +130,41 @@ cd cmake-build
 ctest -T memcheck
 ```
 
+### Client and TA with different bitness
+
+By default, saclientimpl links taimpl, so the client library and the TA have the same bitness. To test a client
+library with a different bitness than the TA (for example a 32-bit client and a 64-bit TA), the client library can
+forward the TA calls to a separate TA server process (ta_server) over a Unix socket. This uses two builds:
+
+```
+# 64-bit TA server
+cmake -S . -B cmake-build-ta -DBUILD_TA_SERVER=ON -DBUILD_TESTS=OFF
+cmake --build cmake-build-ta --target ta_server
+
+# 32-bit client library and tests that use the TA server
+cmake -S . -B cmake-build-32 -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32 -DTA_PROXY=ON \
+    -DTA_SERVER_PATH=$PWD/cmake-build-ta/src/taimpl/ta_server
+cmake --build cmake-build-32 --target saclienttest
+```
+
+The client library starts the TA server when the session opens and stops it when the session closes. The
+SA_TA_SERVER environment variable overrides TA_SERVER_PATH. taimpltest is not built when TA_PROXY is on, because it
+calls taimpl directly. Pass the same -DENABLE_SOC_KEY_TESTS and -DENABLE_SVP options to both builds.
+
+The proxy copies the contents of each memory reference unchanged (see util/include/ta_proxy_protocol.h), so:
+
+* The contents of OUT buffers are sent to the TA too, so the bytes that the TA does not write keep their value, as when
+  the TA runs in the client process.
+* The TA command structures in sa_ta_types.h must have the same layout for the client and the TA. They use
+  fixed-width types, and every 64-bit member is declared as sa_uint64_t or with SA_ALIGNED_8, because uint64_t is only
+  4-byte aligned on 32-bit x86. Do not use size_t, long or pointers in these structures. SA_TA_LAYOUT_CHECK in
+  sa_ta_types.h fails the build if the size of a structure is different for 32-bit and 64-bit builds. Add a check when
+  you add a structure.
+* Structures that contain pointers cannot be forwarded. sa_key_provision_ta passes such structures
+  (WidevineOemProvisioning, PlayReadyProvisioning, NetflixProvisioning), so exclude the SaKeyProvision* tests:
+  `saclienttest --gtest_filter=-SaKeyProvision*`.
+* SVP is not supported with TA_PROXY.
+
 ### Install
 
 To install SecApi 3 (libsaclient), run a cmake install with an optional --prefix argument to

@@ -50,7 +50,10 @@ if (ENABLE_SVP)
 endif ()
 add_subdirectory(client)
 add_subdirectory(clientimpl)
-add_subdirectory(taimpl)
+# With TA_PROXY the TA runs in the ta_server process, which is built from a separate build of this project.
+if (NOT TA_PROXY)
+    add_subdirectory(taimpl)
+endif ()
 add_subdirectory(util)
 
 # 'make install' to the correct locations (provided by GNUInstallDirs).
@@ -64,9 +67,16 @@ install(TARGETS saclient EXPORT sa-client-config
 install(DIRECTORY client/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
 if (BUILD_TESTS)
-    install(TARGETS saclienttest taimpltest utiltest
+    install(TARGETS saclienttest utiltest
             ARCHIVE DESTINATION lib
             LIBRARY DESTINATION lib
             RUNTIME DESTINATION bin
             )
+    if (NOT TA_PROXY)
+        install(TARGETS taimpltest
+                ARCHIVE DESTINATION lib
+                LIBRARY DESTINATION lib
+                RUNTIME DESTINATION bin
+                )
+    endif ()
 endif ()

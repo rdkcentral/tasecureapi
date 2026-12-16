@@ -118,14 +118,14 @@ typedef struct {
 // param[1] OUT - name
 typedef struct {
     uint8_t api_version;
-    uint64_t name_length;
+    sa_uint64_t name_length;
 } sa_get_name_s;
 
 // sa_get_device_id
 // param[0] INOUT - sa_get_device_id_s
 typedef struct {
     uint8_t api_version;
-    uint64_t id;
+    sa_uint64_t id;
 } sa_get_device_id_s;
 
 // sa_get_ta_uuid
@@ -141,10 +141,10 @@ typedef struct {
 // param[2] IN - DH g + length
 typedef struct {
     uint8_t api_version;
-    sa_key key;
+    sa_key key SA_ALIGNED_8;
     sa_rights rights;
     uint32_t key_type;
-    uint64_t key_length; // key_length or curve
+    sa_uint64_t key_length; // key_length or curve
 } sa_key_generate_s;
 
 // sa_key_export
@@ -153,8 +153,8 @@ typedef struct {
 // param[2] IN - mixin+mixin_length
 typedef struct {
     uint8_t api_version;
-    uint64_t out_length;
-    sa_key key;
+    sa_uint64_t out_length;
+    sa_key key SA_ALIGNED_8;
 } sa_key_export_s;
 
 // sa_key_import
@@ -163,7 +163,7 @@ typedef struct {
 // param[2] IN - rights or sa_import_parameters_typej or sa_import_parameters_soc
 typedef struct {
     uint8_t api_version;
-    sa_key key;
+    sa_key key SA_ALIGNED_8;
     uint32_t key_format;
     uint32_t curve;
 } sa_key_import_s;
@@ -175,7 +175,7 @@ typedef struct {
 // param[3] IN - ta_key_type
 typedef struct {
     uint8_t api_version;
-    sa_key key;
+    sa_key key SA_ALIGNED_8;
     uint32_t key_format;
     uint32_t curve;
 } sa_key_provision_ta_s;
@@ -188,12 +188,12 @@ typedef struct {
 // param[3] IN - aad + aad_length or label + label_length
 typedef struct {
     uint8_t api_version;
-    sa_key key;
+    sa_key key SA_ALIGNED_8;
     sa_rights rights;
     uint32_t key_type;
     uint32_t curve;
     uint32_t cipher_algorithm;
-    sa_key wrapping_key;
+    sa_key wrapping_key SA_ALIGNED_8;
 } sa_key_unwrap_s;
 
 typedef struct {
@@ -202,23 +202,23 @@ typedef struct {
 
 typedef struct {
     uint8_t iv[GCM_IV_LENGTH];
-    uint64_t iv_length;
+    sa_uint64_t iv_length;
     uint8_t tag[MAX_GCM_TAG_LENGTH];
-    uint64_t tag_length;
+    sa_uint64_t tag_length;
 } sa_unwrap_parameters_aes_gcm_s;
 
 typedef struct {
     uint8_t counter[CHACHA20_COUNTER_LENGTH];
-    uint64_t counter_length;
+    sa_uint64_t counter_length;
     uint8_t nonce[CHACHA20_NONCE_LENGTH];
-    uint64_t nonce_length;
+    sa_uint64_t nonce_length;
 } sa_unwrap_parameters_chacha20_s;
 
 typedef struct {
     uint8_t nonce[CHACHA20_NONCE_LENGTH];
-    uint64_t nonce_length;
+    sa_uint64_t nonce_length;
     uint8_t tag[CHACHA20_TAG_LENGTH];
-    uint64_t tag_length;
+    sa_uint64_t tag_length;
 } sa_unwrap_parameters_chacha20_poly1305_s;
 
 typedef struct {
@@ -227,8 +227,8 @@ typedef struct {
 } sa_unwrap_parameters_rsa_oaep_s;
 
 typedef struct {
-    uint64_t offset;
-    uint64_t key_length;
+    sa_uint64_t offset;
+    sa_uint64_t key_length;
 } sa_unwrap_parameters_ec_elgamal_s;
 
 // sa_key_get_public
@@ -236,8 +236,8 @@ typedef struct {
 // param[1] OUT - out + out_length
 typedef struct {
     uint8_t api_version;
-    uint64_t out_length;
-    sa_key key;
+    sa_uint64_t out_length;
+    sa_key key SA_ALIGNED_8;
 } sa_key_get_public_s;
 
 // sa_key_derive
@@ -248,7 +248,7 @@ typedef struct {
 // param[3] IN - salt
 typedef struct {
     uint8_t api_version;
-    sa_key key;
+    sa_key key SA_ALIGNED_8;
     sa_rights rights;
     uint32_t kdf_algorithm;
 } sa_key_derive_s;
@@ -261,26 +261,26 @@ typedef struct {
 } sa_kdf_parameters_root_key_ladder_s;
 
 typedef struct {
-    uint64_t key_length;
+    sa_uint64_t key_length;
     uint32_t digest_algorithm;
-    sa_key parent;
+    sa_key parent SA_ALIGNED_8;
 } sa_kdf_parameters_hkdf_s;
 
 typedef struct {
-    uint64_t key_length;
+    sa_uint64_t key_length;
     uint32_t digest_algorithm;
-    sa_key parent;
+    sa_key parent SA_ALIGNED_8;
 } sa_kdf_parameters_concat_s;
 
 typedef struct {
-    uint64_t key_length;
+    sa_uint64_t key_length;
     uint32_t digest_algorithm;
-    sa_key parent;
+    sa_key parent SA_ALIGNED_8;
 } sa_kdf_parameters_ansi_x963_s;
 
 typedef struct {
-    uint64_t key_length;
-    sa_key parent;
+    sa_uint64_t key_length;
+    sa_key parent SA_ALIGNED_8;
     uint8_t counter;
 } sa_kdf_parameters_cmac_s;
 
@@ -292,17 +292,17 @@ typedef sa_kdf_parameters_netflix sa_kdf_parameters_netflix_s;
 // param[2] INOUT - sa_key_exchange_parameters_netflix_authenticated_dh_s
 typedef struct {
     uint8_t api_version;
-    sa_key key;
+    sa_key key SA_ALIGNED_8;
     sa_rights rights;
     uint32_t key_exchange_algorithm;
-    sa_key private_key;
+    sa_key private_key SA_ALIGNED_8;
 } sa_key_exchange_s;
 
 typedef struct {
-    sa_key in_kw;
-    sa_key out_ke;
+    sa_key in_kw SA_ALIGNED_8;
+    sa_key out_ke SA_ALIGNED_8;
     sa_rights rights_ke;
-    sa_key out_kh;
+    sa_key out_kh SA_ALIGNED_8;
     sa_rights rights_kh;
 } sa_key_exchange_parameters_netflix_authenticated_dh_s;
 
@@ -310,7 +310,7 @@ typedef struct {
 // param[0] INOUT - sa_key_release_s
 typedef struct {
     uint8_t api_version;
-    sa_key key;
+    sa_key key SA_ALIGNED_8;
 } sa_key_release_s;
 
 // sa_key_header
@@ -318,7 +318,7 @@ typedef struct {
 // param[1] OUT - sa_header_s
 typedef struct {
     uint8_t api_version;
-    sa_key key;
+    sa_key key SA_ALIGNED_8;
 } sa_key_header_s;
 
 typedef struct {
@@ -329,9 +329,9 @@ typedef struct {
         sa_elliptic_curve curve;
         struct {
             uint8_t p[DH_MAX_MOD_SIZE];
-            uint64_t p_length;
+            sa_uint64_t p_length;
             uint8_t g[DH_MAX_MOD_SIZE];
-            uint64_t g_length;
+            sa_uint64_t g_length;
         } dh_parameters;
     } type_parameters;
     uint16_t size;
@@ -342,8 +342,8 @@ typedef struct {
 // param[1] OUT - out + length
 typedef struct {
     uint8_t api_version;
-    uint64_t out_length;
-    sa_key key;
+    sa_uint64_t out_length;
+    sa_key key SA_ALIGNED_8;
     uint32_t digest_algorithm;
 } sa_key_digest_s;
 
@@ -360,10 +360,10 @@ typedef struct {
 // param[2] IN - aad + aad_length or counter + counter_length or label + label_length
 typedef struct {
     uint8_t api_version;
-    sa_crypto_cipher_context context;
+    sa_crypto_cipher_context context SA_ALIGNED_8;
     uint32_t cipher_algorithm;
     uint32_t cipher_mode;
-    sa_key key;
+    sa_key key SA_ALIGNED_8;
 } sa_crypto_cipher_init_s;
 
 typedef struct {
@@ -376,7 +376,7 @@ typedef struct {
 // param[1] IN - iv + iv_length
 typedef struct {
     uint8_t api_version;
-    sa_crypto_cipher_context context;
+    sa_crypto_cipher_context context SA_ALIGNED_8;
 } sa_crypto_cipher_update_iv_s;
 
 // sa_crypto_cipher_process
@@ -385,12 +385,12 @@ typedef struct {
 // param[2] IN - in.context.X.buffer + length
 typedef struct {
     uint8_t api_version;
-    sa_crypto_cipher_context context;
-    uint64_t bytes_to_process;
+    sa_crypto_cipher_context context SA_ALIGNED_8;
+    sa_uint64_t bytes_to_process;
     uint32_t out_buffer_type;
-    uint64_t out_offset;
+    sa_uint64_t out_offset;
     uint32_t in_buffer_type;
-    uint64_t in_offset;
+    sa_uint64_t in_offset;
 } sa_crypto_cipher_process_s;
 
 // sa_crypto_cipher_process_last
@@ -404,16 +404,16 @@ typedef struct {
 // param[0] IN - sa_cipher_release_s
 typedef struct {
     uint8_t api_version;
-    sa_crypto_cipher_context cipher_context;
+    sa_crypto_cipher_context cipher_context SA_ALIGNED_8;
 } sa_crypto_cipher_release_s;
 
 // sa_crypto_mac_init
 // param[0] INOUT - sa_crypto_mac_init_s
 typedef struct {
     uint8_t api_version;
-    sa_crypto_mac_context context;
+    sa_crypto_mac_context context SA_ALIGNED_8;
     uint32_t mac_algorithm;
-    sa_key key;
+    sa_key key SA_ALIGNED_8;
     uint32_t digest_algorithm; // HMAC
 } sa_crypto_mac_init_s;
 
@@ -422,15 +422,15 @@ typedef struct {
 // param[1] IN - in + length
 typedef struct {
     uint8_t api_version;
-    sa_crypto_mac_context mac_context;
+    sa_crypto_mac_context mac_context SA_ALIGNED_8;
 } sa_crypto_mac_process_s;
 
 // sa_crypto_mac_process_key
 // param[0] IN - sa_crypto_mac_context
 typedef struct {
     uint8_t api_version;
-    sa_crypto_mac_context mac_context;
-    sa_key key;
+    sa_crypto_mac_context mac_context SA_ALIGNED_8;
+    sa_key key SA_ALIGNED_8;
 } sa_crypto_mac_process_key_s;
 
 // sa_crypto_mac_compute
@@ -438,15 +438,15 @@ typedef struct {
 // param[1] OUT - out + length
 typedef struct {
     uint8_t api_version;
-    uint64_t out_length;
-    sa_crypto_mac_context context;
+    sa_uint64_t out_length;
+    sa_crypto_mac_context context SA_ALIGNED_8;
 } sa_crypto_mac_compute_s;
 
 // sa_crypto_mac_release
 // param[0] IN - sa_crypto_mac_release_s
 typedef struct {
     uint8_t api_version;
-    sa_crypto_mac_context context;
+    sa_crypto_mac_context context SA_ALIGNED_8;
 } sa_crypto_mac_release_s;
 
 // sa_crypto_sign
@@ -455,11 +455,11 @@ typedef struct {
 // param[2] IN - in
 typedef struct {
     uint8_t api_version;
-    uint64_t out_length;
+    sa_uint64_t out_length;
     uint32_t signature_algorithm;
     uint32_t digest_algorithm;
-    sa_key key;
-    uint64_t salt_length;           // RSA PSS
+    sa_key key SA_ALIGNED_8;
+    sa_uint64_t salt_length;        // RSA PSS
     uint32_t mgf1_digest_algorithm; // RSA PSS
     uint8_t precomputed_digest;
 } sa_crypto_sign_s;
@@ -475,18 +475,18 @@ typedef struct {
 // param[0] INOUT - sa_svp_buffer
 typedef struct {
     uint8_t api_version;
-    sa_svp_buffer svp_buffer;
-    uint64_t svp_memory;
-    uint64_t size;
+    sa_svp_buffer svp_buffer SA_ALIGNED_8;
+    sa_uint64_t svp_memory;
+    sa_uint64_t size;
 } sa_svp_buffer_create_s;
 
 // sa_svp_buffer_release
 // param[0] INOUT - sa_svp_buffer_release_s
 typedef struct {
     uint8_t api_version;
-    uint64_t svp_memory;
-    uint64_t size;
-    sa_svp_buffer svp_buffer;
+    sa_uint64_t svp_memory;
+    sa_uint64_t size;
+    sa_svp_buffer svp_buffer SA_ALIGNED_8;
 } sa_svp_buffer_release_s;
 
 // sa_svp_buffer_write
@@ -495,13 +495,13 @@ typedef struct {
 // param[2] IN - sa_svp_offset_s
 typedef struct {
     uint8_t api_version;
-    sa_svp_buffer out;
+    sa_svp_buffer out SA_ALIGNED_8;
 } sa_svp_buffer_write_s;
 
 typedef struct {
-    uint64_t out_offset;
-    uint64_t in_offset;
-    uint64_t length;
+    sa_uint64_t out_offset;
+    sa_uint64_t in_offset;
+    sa_uint64_t length;
 } sa_svp_offset_s;
 
 // sa_svp_buffer_copy
@@ -509,8 +509,8 @@ typedef struct {
 // param[1] IN - sa_svp_offset_s
 typedef struct {
     uint8_t api_version;
-    sa_svp_buffer out;
-    sa_svp_buffer in;
+    sa_svp_buffer out SA_ALIGNED_8;
+    sa_svp_buffer in SA_ALIGNED_8;
 } sa_svp_buffer_copy_s;
 
 // sa_svp_key_check
@@ -519,10 +519,10 @@ typedef struct {
 // param[2] IN - expected+length
 typedef struct {
     uint8_t api_version;
-    sa_key key;
+    sa_key key SA_ALIGNED_8;
     uint32_t in_buffer_type;
-    uint64_t in_offset;
-    uint64_t bytes_to_process;
+    sa_uint64_t in_offset;
+    sa_uint64_t bytes_to_process;
 } sa_svp_key_check_s;
 
 // sa_svp_buffer_check
@@ -530,9 +530,9 @@ typedef struct {
 // param[1] IN - hash+length
 typedef struct {
     uint8_t api_version;
-    sa_svp_buffer svp_buffer;
-    uint64_t offset;
-    uint64_t length;
+    sa_svp_buffer svp_buffer SA_ALIGNED_8;
+    sa_uint64_t offset;
+    sa_uint64_t length;
     uint32_t digest_algorithm;
 } sa_svp_buffer_check_s;
 #endif // ENABLE_SVP
@@ -545,20 +545,63 @@ typedef struct {
 typedef struct {
     uint8_t api_version;
     uint8_t iv[AES_BLOCK_SIZE];
-    uint64_t crypt_byte_block;
-    uint64_t skip_byte_block;
-    uint64_t subsample_count;
-    sa_crypto_cipher_context context;
+    sa_uint64_t crypt_byte_block;
+    sa_uint64_t skip_byte_block;
+    sa_uint64_t subsample_count;
+    sa_crypto_cipher_context context SA_ALIGNED_8;
     uint32_t out_buffer_type;
-    uint64_t out_offset;
+    sa_uint64_t out_offset;
     uint32_t in_buffer_type;
-    uint64_t in_offset;
+    sa_uint64_t in_offset;
 } sa_process_common_encryption_s;
 
 typedef struct {
-    uint64_t bytes_of_clear_data;
-    uint64_t bytes_of_protected_data;
+    sa_uint64_t bytes_of_clear_data;
+    sa_uint64_t bytes_of_protected_data;
 } sa_subsample_length_s;
+
+/**
+ * Compile time checks that the structures exchanged with the TA have the same size for 32-bit and 64-bit builds. The
+ * sizes are the ones of a 64-bit build. A 32-bit client cannot use a 64-bit TA if one of them is different.
+ */
+#define SA_TA_LAYOUT_CHECK(type, size) typedef char sa_ta_layout_check_##type[(sizeof(type) == (size)) ? 1 : -1]
+
+SA_TA_LAYOUT_CHECK(sa_rights, 608);
+SA_TA_LAYOUT_CHECK(sa_get_version_s, 40);
+SA_TA_LAYOUT_CHECK(sa_get_name_s, 16);
+SA_TA_LAYOUT_CHECK(sa_get_device_id_s, 16);
+SA_TA_LAYOUT_CHECK(sa_key_generate_s, 640);
+SA_TA_LAYOUT_CHECK(sa_key_export_s, 24);
+SA_TA_LAYOUT_CHECK(sa_key_import_s, 24);
+SA_TA_LAYOUT_CHECK(sa_key_provision_ta_s, 24);
+SA_TA_LAYOUT_CHECK(sa_key_unwrap_s, 648);
+SA_TA_LAYOUT_CHECK(sa_unwrap_parameters_aes_gcm_s, 48);
+SA_TA_LAYOUT_CHECK(sa_unwrap_parameters_chacha20_s, 40);
+SA_TA_LAYOUT_CHECK(sa_unwrap_parameters_chacha20_poly1305_s, 48);
+SA_TA_LAYOUT_CHECK(sa_unwrap_parameters_ec_elgamal_s, 16);
+SA_TA_LAYOUT_CHECK(sa_key_get_public_s, 24);
+SA_TA_LAYOUT_CHECK(sa_key_derive_s, 632);
+SA_TA_LAYOUT_CHECK(sa_kdf_parameters_hkdf_s, 24);
+SA_TA_LAYOUT_CHECK(sa_kdf_parameters_cmac_s, 24);
+SA_TA_LAYOUT_CHECK(sa_key_exchange_s, 640);
+SA_TA_LAYOUT_CHECK(sa_key_exchange_parameters_netflix_authenticated_dh_s, 1240);
+SA_TA_LAYOUT_CHECK(sa_key_release_s, 16);
+SA_TA_LAYOUT_CHECK(sa_key_header_s, 16);
+SA_TA_LAYOUT_CHECK(sa_header_s, 1672);
+SA_TA_LAYOUT_CHECK(sa_key_digest_s, 32);
+SA_TA_LAYOUT_CHECK(sa_crypto_cipher_init_s, 32);
+SA_TA_LAYOUT_CHECK(sa_crypto_cipher_update_iv_s, 16);
+SA_TA_LAYOUT_CHECK(sa_crypto_cipher_process_s, 56);
+SA_TA_LAYOUT_CHECK(sa_crypto_cipher_release_s, 16);
+SA_TA_LAYOUT_CHECK(sa_crypto_mac_init_s, 40);
+SA_TA_LAYOUT_CHECK(sa_crypto_mac_process_s, 16);
+SA_TA_LAYOUT_CHECK(sa_crypto_mac_process_key_s, 24);
+SA_TA_LAYOUT_CHECK(sa_crypto_mac_compute_s, 24);
+SA_TA_LAYOUT_CHECK(sa_crypto_mac_release_s, 16);
+SA_TA_LAYOUT_CHECK(sa_crypto_sign_s, 48);
+SA_TA_LAYOUT_CHECK(sa_process_common_encryption_s, 88);
+SA_TA_LAYOUT_CHECK(sa_subsample_length_s, 16);
+SA_TA_LAYOUT_CHECK(sa_import_parameters_soc, 624);
 
 #ifdef __cplusplus
 }

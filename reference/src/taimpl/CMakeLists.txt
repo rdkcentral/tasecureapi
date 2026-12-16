@@ -214,6 +214,24 @@ target_compile_options(taimpl PRIVATE -Werror -Wall -Wextra -Wno-unused-paramete
 
 target_clangformat_setup(taimpl)
 
+if (BUILD_TA_SERVER)
+    # Hosts the TA for a client library built with TA_PROXY. It can have a different bitness than the client library.
+    add_executable(ta_server src/ta_server/main.c)
+
+    target_compile_options(ta_server PRIVATE -Werror -Wall -Wextra -Wno-unused-parameter)
+
+    target_link_libraries(ta_server
+            PRIVATE
+            taimpl
+            util
+            ${OPENSSL_CRYPTO_LIBRARY}
+            ${CMAKE_THREAD_LIBS_INIT}
+            ${YAJL_LIBRARY}
+            )
+
+    target_clangformat_setup(ta_server)
+endif ()
+
 if (BUILD_TESTS)
     # Google test
     set(TAIMPLTEST_SOURCES

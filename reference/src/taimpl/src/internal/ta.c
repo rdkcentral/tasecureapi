@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2025 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -483,6 +483,7 @@ static sa_status ta_invoke_key_unwrap(
     sa_unwrap_parameters_chacha20_s parameters_chacha_20_s;
     sa_unwrap_parameters_chacha20_poly1305_s parameters_chacha_20_poly_1305_s;
     sa_unwrap_parameters_rsa_oaep_s parameters_rsa_oaep_s;
+    sa_unwrap_parameters_ec_elgamal_s parameters_ec_elgamal_s;
     sa_unwrap_parameters_aes_cbc parameters_aes_cbc;
     sa_unwrap_parameters_aes_ctr parameters_aes_ctr;
     sa_unwrap_parameters_aes_gcm parameters_aes_gcm;
@@ -608,8 +609,12 @@ static sa_status ta_invoke_key_unwrap(
                 return SA_STATUS_INVALID_PARAMETER;
             }
 
-            memcpy(&parameters_ec_elgamal, params[2].mem_ref, params[2].mem_ref_size);
-            algorithm_parameters = params[2].mem_ref;
+            // TODO: Also fixed in https://github.com/rdkcentral/tasecureapi/pull/163 (and partly in /pull/180). Drop
+            // this change when one of them is merged.
+            memcpy(&parameters_ec_elgamal_s, params[2].mem_ref, params[2].mem_ref_size);
+            parameters_ec_elgamal.offset = parameters_ec_elgamal_s.offset;
+            parameters_ec_elgamal.key_length = parameters_ec_elgamal_s.key_length;
+            algorithm_parameters = &parameters_ec_elgamal;
             break;
 
         case SA_CIPHER_ALGORITHM_RSA_OAEP:
@@ -1567,7 +1572,7 @@ static sa_status ta_invoke_svp_buffer_create(
         return SA_STATUS_INVALID_PARAMETER;
     }
 
-    return ta_sa_svp_buffer_create(&svp_buffer_create->svp_buffer, (void*) svp_buffer_create->svp_memory, // NOLINT
+    return ta_sa_svp_buffer_create(&svp_buffer_create->svp_buffer, (void*) (uintptr_t) svp_buffer_create->svp_memory, // NOLINT
             svp_buffer_create->size, context->client, uuid);
 }
 static sa_status ta_invoke_svp_buffer_release(
@@ -1826,7 +1831,10 @@ static sa_status ta_invoke_process_common_encryption(
     sa_sample sample;
     do {
         sample.subsample_count = process_common_encryption->subsample_count;
-        if (params[1].mem_ref_size != sizeof(sa_subsample_length) * sample.subsample_count) {
+        // TODO: Also fixed in https://github.com/rdkcentral/tasecureapi/pull/163 and
+        // https://github.com/rdkcentral/tasecureapi/pull/183. Drop this change when one of them is merged.
+        if (sample.subsample_count != params[1].mem_ref_size / sizeof(sa_subsample_length_s) ||
+                params[1].mem_ref_size % sizeof(sa_subsample_length_s) != 0) {
             ERROR("params[1].mem_ref_size is invalid");
             return SA_STATUS_INVALID_PARAMETER;
         }

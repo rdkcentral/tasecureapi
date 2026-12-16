@@ -88,14 +88,27 @@ extern "C" {
 /* clang-format on */
 
 /**
+ * 64-bit unsigned integer that is aligned to 8 bytes on all platforms. The alignment of uint64_t is only 4 bytes on
+ * 32-bit x86. It is used for the members of the structures that are exchanged between the client and the TA, so that
+ * their layout does not depend on the bitness of the client or the TA.
+ */
+typedef uint64_t sa_uint64_t __attribute__((aligned(8)));
+
+/**
+ * Aligns a structure member to 8 bytes on all platforms. It is used instead of sa_uint64_t for the members that have
+ * a handle type, because an alignment attribute on a typedef is ignored when the type is used as a template argument.
+ */
+#define SA_ALIGNED_8 __attribute__((aligned(8)))
+
+/**
  * Generic handle type.
  */
 typedef uint64_t sa_handle; // NOLINT
 
 /**
- * Value for an uninitialized handle.
+ * Value for an uninitialized handle. It has the same value for 32-bit and 64-bit builds.
  */
-#define INVALID_HANDLE ((sa_handle) ULONG_MAX)
+#define INVALID_HANDLE ((sa_handle) UINT64_MAX)
 
 /**
  * The number of MAGIC bytes in a key header.
@@ -129,13 +142,13 @@ typedef sa_handle sa_crypto_mac_context;
  */
 typedef struct {
     /** major version of the SecAPI specification */
-    uint64_t specification_major;
+    sa_uint64_t specification_major;
     /** minor version of the SecAPI specification */
-    uint64_t specification_minor;
+    sa_uint64_t specification_minor;
     /** revision version of the SecAPI specification */
-    uint64_t specification_revision;
+    sa_uint64_t specification_revision;
     /** revision version of the SecAPI implementation */
-    uint64_t implementation_revision;
+    sa_uint64_t implementation_revision;
 } sa_version;
 
 /**
@@ -464,24 +477,24 @@ typedef struct {
     /**
      * Usage flags bitfield. Flags are set and tested using the SA_USAGE_BIT* macros.
      */
-    uint64_t usage_flags;
+    sa_uint64_t usage_flags;
 
     /**
      * Usage flags bitfield for unwrapped child keys. When usage_flags only has SA_USAGE_FLAG_UNWRAP (bit 2) set of
      * bits 0-5, then these child_usage_flags apply to any key unwrapped by this key. Flags are set and tested using the
      * SA_USAGE_BIT* macros.
      */
-    uint64_t child_usage_flags;
+    sa_uint64_t child_usage_flags;
 
     /**
      * Start of the key validity period in seconds since Unix epoch.
      */
-    uint64_t not_before;
+    sa_uint64_t not_before;
 
     /**
      * End of the key validity period in seconds since Unix epoch.
      */
-    uint64_t not_on_or_after;
+    sa_uint64_t not_on_or_after;
 
     /**
      * List of TAs that are allowed to wield this key. All entries in the array are compared to the
@@ -627,7 +640,7 @@ typedef struct {
 
     /** The object ID of the key. The first 8 bytes of the sa_rights.id field will be set to this value in big endian
      * form. */
-    uint64_t object_id;
+    sa_uint64_t object_id;
 } sa_import_parameters_soc;
 
 /**
