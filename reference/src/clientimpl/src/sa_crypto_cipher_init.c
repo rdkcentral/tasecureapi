@@ -224,6 +224,12 @@ sa_status sa_crypto_cipher_init(
                     continue; // NOLINT
                 }
 
+                if (parameters_rsa_oaep->label_length > RSA_OAEP_MAX_LABEL_LENGTH) {
+                    ERROR("Invalid label_length");
+                    status = SA_STATUS_INVALID_PARAMETER;
+                    continue; // NOLINT
+                }
+
                 CREATE_COMMAND(sa_cipher_parameters_rsa_oaep_s, param1);
                 sa_cipher_parameters_rsa_oaep_s* parameters_rsa_oaep_s = (sa_cipher_parameters_rsa_oaep_s*) param1;
                 parameters_rsa_oaep_s->digest_algorithm = parameters_rsa_oaep->digest_algorithm;

@@ -370,6 +370,12 @@ sa_status sa_key_unwrap(
                     continue; // NOLINT
                 }
 
+                if (parameters_rsa_oaep->label_length > RSA_OAEP_MAX_LABEL_LENGTH) {
+                    ERROR("Invalid label_length");
+                    status = SA_STATUS_INVALID_PARAMETER;
+                    continue; // NOLINT
+                }
+
                 CREATE_COMMAND(sa_unwrap_parameters_rsa_oaep_s, param2);
                 sa_unwrap_parameters_rsa_oaep_s* parameters_rsa_oaep_s = (sa_unwrap_parameters_rsa_oaep_s*) param2;
                 parameters_rsa_oaep_s->digest_algorithm = parameters_rsa_oaep->digest_algorithm;
