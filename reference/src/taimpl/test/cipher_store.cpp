@@ -126,6 +126,9 @@ namespace {
 #ifdef ADDRESS_SANITIZER
         GTEST_SKIP() << "AddressSanitizer reports an allocation this large as an error";
 #endif
+        if (sizeof(size_t) < 8)
+            GTEST_SKIP() << "An allocation of SIZE_MAX / 2 bytes can succeed on 32-bit platforms";
+
         std::shared_ptr<cipher_store_t> const store(cipher_store_init(32), cipher_store_shutdown);
         ASSERT_NE(store, nullptr);
 

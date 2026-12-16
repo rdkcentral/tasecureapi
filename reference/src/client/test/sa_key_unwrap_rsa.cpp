@@ -301,6 +301,7 @@ namespace {
             GTEST_SKIP() << "key type, key size, or curve not supported";
 
         ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_NE(wrapping_key, nullptr);
 
         sa_rights rights;
         sa_rights_set_allow_all(&rights);
@@ -329,6 +330,7 @@ namespace {
             GTEST_SKIP() << "key type, key size, or curve not supported";
 
         ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_NE(wrapping_key, nullptr);
 
         sa_rights rights;
         sa_rights_set_allow_all(&rights);
