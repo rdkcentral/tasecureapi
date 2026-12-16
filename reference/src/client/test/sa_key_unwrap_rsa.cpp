@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -281,6 +281,63 @@ namespace {
 
         sa_status const status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_SYMMETRIC, nullptr,
                 cipher_algorithm, parameters, *wrapping_key, wrapped_key.data(), wrapped_key.size());
+        ASSERT_EQ(status, SA_STATUS_INVALID_PARAMETER);
+    }
+
+    TEST_P(SaKeyUnwrapRsaTest, acceptsMaxOaepLabelLength) {
+        auto cipher_algorithm = GetParam();
+        if (cipher_algorithm != SA_CIPHER_ALGORITHM_RSA_OAEP)
+            GTEST_SKIP() << "Label applies only to RSA-OAEP";
+
+        std::vector<uint8_t> clear_key = random(SYM_128_KEY_SIZE);
+        std::shared_ptr<sa_key> wrapping_key;
+        std::vector<uint8_t> clear_wrapping_key;
+        std::shared_ptr<void> wrapping_parameters;
+        std::vector<uint8_t> wrapped_key;
+        sa_status status = wrap_key(wrapping_key, clear_wrapping_key, wrapped_key, wrapping_parameters,
+                RSA_2048_BYTE_LENGTH, clear_key, cipher_algorithm, SA_DIGEST_ALGORITHM_SHA256,
+                SA_DIGEST_ALGORITHM_SHA256, RSA_OAEP_MAX_LABEL_LENGTH);
+        if (status == SA_STATUS_OPERATION_NOT_SUPPORTED)
+            GTEST_SKIP() << "key type, key size, or curve not supported";
+
+        ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_NE(wrapping_key, nullptr);
+
+        sa_rights rights;
+        sa_rights_set_allow_all(&rights);
+        auto unwrapped_key = create_uninitialized_sa_key();
+        ASSERT_NE(unwrapped_key, nullptr);
+        status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_SYMMETRIC, nullptr, cipher_algorithm,
+                wrapping_parameters.get(), *wrapping_key, wrapped_key.data(), wrapped_key.size());
+        ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_TRUE(key_check_sym(*unwrapped_key, clear_key));
+    }
+
+    TEST_P(SaKeyUnwrapRsaTest, failsOaepLabelTooLong) {
+        auto cipher_algorithm = GetParam();
+        if (cipher_algorithm != SA_CIPHER_ALGORITHM_RSA_OAEP)
+            GTEST_SKIP() << "Label applies only to RSA-OAEP";
+
+        std::vector<uint8_t> const clear_key = random(SYM_128_KEY_SIZE);
+        std::shared_ptr<sa_key> wrapping_key;
+        std::vector<uint8_t> clear_wrapping_key;
+        std::shared_ptr<void> wrapping_parameters;
+        std::vector<uint8_t> wrapped_key;
+        sa_status status = wrap_key(wrapping_key, clear_wrapping_key, wrapped_key, wrapping_parameters,
+                RSA_2048_BYTE_LENGTH, clear_key, cipher_algorithm, SA_DIGEST_ALGORITHM_SHA256,
+                SA_DIGEST_ALGORITHM_SHA256, RSA_OAEP_MAX_LABEL_LENGTH + 1);
+        if (status == SA_STATUS_OPERATION_NOT_SUPPORTED)
+            GTEST_SKIP() << "key type, key size, or curve not supported";
+
+        ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_NE(wrapping_key, nullptr);
+
+        sa_rights rights;
+        sa_rights_set_allow_all(&rights);
+        auto unwrapped_key = create_uninitialized_sa_key();
+        ASSERT_NE(unwrapped_key, nullptr);
+        status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_SYMMETRIC, nullptr, cipher_algorithm,
+                wrapping_parameters.get(), *wrapping_key, wrapped_key.data(), wrapped_key.size());
         ASSERT_EQ(status, SA_STATUS_INVALID_PARAMETER);
     }
 } // namespace

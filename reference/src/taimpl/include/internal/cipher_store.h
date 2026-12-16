@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -89,23 +89,6 @@ size_t cipher_get_key_size(const cipher_t* cipher);
 const sa_rights* cipher_get_key_rights(const cipher_t* cipher);
 
 /**
- * Sets the OAEP parameters on the cipher context.
- *
- * @param[in] cipher the cipher context.
- * @param[in] digest_algorithm the digest algorithm of the OAEP padding.
- * @param[in] mgf1_digest_algorithm the digest algorithm fo the MGF1 function.
- * @param[in] label the label for the OAEP padding. May be NULL.
- * @param[in] label_length the length of the label. Must be0 if label is NULL.
- * @return SA_STATUS_OK if success.
- */
-sa_status cipher_set_oaep_parameters(
-        cipher_t* cipher,
-        sa_digest_algorithm digest_algorithm,
-        sa_digest_algorithm mgf1_digest_algorithm,
-        void* label,
-        size_t label_length);
-
-/**
  * Gets the OAEP parameters on the cipher context.
  *
  * @param[in] cipher the cipher context.
@@ -166,6 +149,7 @@ sa_status cipher_store_add_symmetric_context(
  * @param[in] cipher_algorithm cipher algorithm.
  * @param[in] cipher_mode cipher mode.
  * @param[in] stored_key the key. The cipher store will manage the key and it does not need to be freed.
+ * @param[in] oaep_parameters RSA OAEP parameters. Required for SA_CIPHER_ALGORITHM_RSA_OAEP, NULL otherwise.
  * @param[in] caller_uuid caller UUID.
  * @return status of the operation.
  */
@@ -175,6 +159,7 @@ sa_status cipher_store_add_asymmetric_key(
         sa_cipher_algorithm cipher_algorithm,
         sa_cipher_mode cipher_mode,
         stored_key_t* stored_key,
+        const sa_cipher_parameters_rsa_oaep* oaep_parameters,
         const sa_uuid* caller_uuid);
 
 /**
