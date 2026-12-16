@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -231,7 +231,7 @@ sa_status sa_crypto_cipher_init(
 
                 param1_size = sizeof(sa_cipher_parameters_rsa_oaep_s);
                 param1_type = TA_PARAM_IN;
-                if (parameters_rsa_oaep->label != NULL) {
+                if (parameters_rsa_oaep->label != NULL && parameters_rsa_oaep->label_length > 0) {
                     CREATE_PARAM(param2, (void*) parameters_rsa_oaep->label, parameters_rsa_oaep->label_length);
                     param2_size = parameters_rsa_oaep->label_length;
                     param2_type = TA_PARAM_IN;
