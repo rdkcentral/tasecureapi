@@ -41,7 +41,7 @@ namespace {
         std::shared_ptr<slots_t> const slots(slots_init(number_of_slots, "TEST"), slots_shutdown);
         ASSERT_NE(slots, nullptr);
 
-        size_t const slot = slots_allocate(slots.get());
+        slot_t const slot = slots_allocate(slots.get());
         EXPECT_NE(slot, SLOT_INVALID);
         slots_free(slots.get(), slot);
     }
@@ -53,13 +53,13 @@ namespace {
 
         std::vector<slot_t> allocated;
         for (size_t i = 0; i < number_of_slots; ++i) {
-            size_t const slot = slots_allocate(slots.get());
+            slot_t const slot = slots_allocate(slots.get());
             EXPECT_NE(slot, SLOT_INVALID);
             allocated.push_back(slot);
         }
 
         // allocate one past the limit
-        size_t const slot = slots_allocate(slots.get());
+        slot_t const slot = slots_allocate(slots.get());
         EXPECT_EQ(slot, SLOT_INVALID);
         slots_free(slots.get(), slot);
 
@@ -75,7 +75,7 @@ namespace {
 
         std::vector<slot_t> allocated;
         for (size_t i = 0; i < number_of_slots; ++i) {
-            size_t const slot = slots_allocate(slots.get());
+            slot_t const slot = slots_allocate(slots.get());
             EXPECT_NE(slot, SLOT_INVALID);
             allocated.push_back(slot);
         }
@@ -86,7 +86,7 @@ namespace {
 
         std::vector<slot_t> allocated2;
         for (size_t i = 0; i < number_of_slots; ++i) {
-            size_t const slot = slots_allocate(slots.get());
+            slot_t const slot = slots_allocate(slots.get());
             EXPECT_NE(slot, SLOT_INVALID);
             allocated2.push_back(slot);
         }
