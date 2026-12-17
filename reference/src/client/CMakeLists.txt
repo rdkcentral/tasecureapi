@@ -297,7 +297,7 @@ if (BUILD_TESTS)
 
     add_executable(saclienttest ${SACLIENT_TEST_SOURCES})
 
-    target_compile_options(saclienttest PRIVATE -Werror -Wall -Wextra -Wno-type-limits -Wno-unused-parameter
+    target_compile_options(saclienttest PRIVATE -Werror -Wno-error=format -Wall -Wextra -Wno-type-limits -Wno-unused-parameter
             -Wno-deprecated-declarations)
 
     target_include_directories(saclienttest

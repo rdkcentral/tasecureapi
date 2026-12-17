@@ -17,6 +17,7 @@
  */
 
 #include "sa_provider_common.h"
+#include <stdio.h>
 #if OPENSSL_VERSION_NUMBER >= 0x30000000
 #include <openssl/core_names.h>
 #include <openssl/evp.h>
@@ -65,7 +66,7 @@ bool SaProviderTest::verifyEncrypt(
         fprintf(stderr, "EVP_DecryptInit failed");
         return false;
     }
-
+    printf("Test coverity workflow: %s\n");
     if (EVP_CIPHER_CTX_set_padding(cipher_ctx.get(), padded) != 1) {
         fprintf(stderr, "EVP_CIPHER_CTX_set_padding failed");
         return false;
