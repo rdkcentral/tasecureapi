@@ -664,6 +664,84 @@ namespace {
         }
     }
 
+    TEST_F(TaProcessCommonEncryptionClearTest, multipleSamplesNominal) {
+        auto clear_key = random(SYM_128_KEY_SIZE);
+        auto key = import_key(clear_key, false);
+        ASSERT_NE(key, nullptr);
+        if (*key == UNSUPPORTED_KEY)
+            GTEST_SKIP() << "Key type not supported";
+
+        auto iv = random(AES_BLOCK_SIZE);
+        sa_cipher_parameters_aes_ctr parameters = {iv.data(), iv.size()};
+        auto cipher = create_uninitialized_sa_crypto_cipher_context();
+        ASSERT_NE(cipher, nullptr);
+        ASSERT_EQ(ta_sa_crypto_cipher_init(cipher.get(), SA_CIPHER_ALGORITHM_AES_CTR, SA_CIPHER_MODE_DECRYPT, *key,
+                          &parameters, client(), ta_uuid()),
+                SA_STATUS_OK);
+        auto other_cipher = create_uninitialized_sa_crypto_cipher_context();
+        ASSERT_NE(other_cipher, nullptr);
+        ASSERT_EQ(ta_sa_crypto_cipher_init(other_cipher.get(), SA_CIPHER_ALGORITHM_AES_CTR, SA_CIPHER_MODE_DECRYPT,
+                          *key, &parameters, client(), ta_uuid()),
+                SA_STATUS_OK);
+
+        std::vector<sa_crypto_cipher_context> const contexts = {*cipher, *cipher, *other_cipher};
+        sa_subsample_length subsample_length = {0, SUBSAMPLE_SIZE};
+        std::vector<std::vector<uint8_t>> ivs(contexts.size());
+        std::vector<std::vector<uint8_t>> ins(contexts.size());
+        std::vector<std::shared_ptr<sa_buffer>> in_buffers(contexts.size());
+        std::vector<std::shared_ptr<sa_buffer>> out_buffers(contexts.size());
+        std::vector<sa_sample> samples(contexts.size());
+        for (size_t i = 0; i < samples.size(); i++) {
+            ivs[i] = random(AES_BLOCK_SIZE);
+            ins[i] = random(SUBSAMPLE_SIZE);
+            in_buffers[i] = buffer_alloc(SA_BUFFER_TYPE_CLEAR, ins[i]);
+            ASSERT_NE(in_buffers[i], nullptr);
+            out_buffers[i] = buffer_alloc(SA_BUFFER_TYPE_CLEAR, SUBSAMPLE_SIZE);
+            ASSERT_NE(out_buffers[i], nullptr);
+
+            samples[i].iv = ivs[i].data();
+            samples[i].iv_length = ivs[i].size();
+            samples[i].crypt_byte_block = 0;
+            samples[i].skip_byte_block = 0;
+            samples[i].subsample_count = 1;
+            samples[i].subsample_lengths = &subsample_length;
+            samples[i].context = contexts[i];
+            samples[i].out = out_buffers[i].get();
+            samples[i].in = in_buffers[i].get();
+        }
+
+        ASSERT_EQ(ta_sa_process_common_encryption(samples.size(), samples.data(), client(), ta_uuid()), SA_STATUS_OK);
+        for (size_t i = 0; i < samples.size(); i++) {
+            auto* out = static_cast<uint8_t*>(out_buffers[i]->context.clear.buffer);
+            EXPECT_EQ(std::vector<uint8_t>(out, out + SUBSAMPLE_SIZE),
+                    encrypt_openssl(SA_CIPHER_ALGORITHM_AES_CTR, ins[i], ivs[i], clear_key));
+            EXPECT_EQ(out_buffers[i]->context.clear.offset, SUBSAMPLE_SIZE);
+            EXPECT_EQ(in_buffers[i]->context.clear.offset, SUBSAMPLE_SIZE);
+        }
+    }
+
+    TEST_F(TaProcessCommonEncryptionClearTest, failsNullIvBeforeCipherLookup) {
+        auto in = buffer_alloc(SA_BUFFER_TYPE_CLEAR, SUBSAMPLE_SIZE);
+        ASSERT_NE(in, nullptr);
+        auto out = buffer_alloc(SA_BUFFER_TYPE_CLEAR, SUBSAMPLE_SIZE);
+        ASSERT_NE(out, nullptr);
+        sa_subsample_length subsample_length = {0, SUBSAMPLE_SIZE};
+        sa_sample sample;
+        sample.iv = nullptr;
+        sample.iv_length = AES_BLOCK_SIZE;
+        sample.crypt_byte_block = 0;
+        sample.skip_byte_block = 0;
+        sample.subsample_count = 1;
+        sample.subsample_lengths = &subsample_length;
+        sample.context = INVALID_HANDLE;
+        sample.out = out.get();
+        sample.in = in.get();
+
+        EXPECT_EQ(ta_sa_process_common_encryption(1, &sample, client(), ta_uuid()), SA_STATUS_NULL_PARAMETER);
+        EXPECT_EQ(out->context.clear.offset, 0U);
+        EXPECT_EQ(in->context.clear.offset, 0U);
+    }
+
 } // namespace
 
 // clang-format off

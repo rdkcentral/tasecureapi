@@ -171,22 +171,14 @@ size_t cenc_get_required_length(
 
 sa_status cenc_process_sample(
         sa_sample* sample,
+        cipher_t* cipher,
         client_t* client,
-        cipher_store_t* cipher_store,
         const sa_uuid* caller_uuid) {
 
     sa_status status;
-    cipher_t* cipher = NULL;
     svp_t* out_svp = NULL;
     svp_t* in_svp = NULL;
     do {
-        status = cipher_store_acquire_exclusive(&cipher, cipher_store, sample->context, caller_uuid);
-        if (status != SA_STATUS_OK) {
-            ERROR("cipher_store_acquire_exclusive failed");
-            status = SA_STATUS_INVALID_PARAMETER;
-            break;
-        }
-
         size_t required_length = cenc_get_required_length(sample->subsample_lengths, sample->subsample_count);
         if (required_length == CENC_OVERFLOW) {
             ERROR("cenc_get_required_length integer overflow");
@@ -346,8 +338,6 @@ sa_status cenc_process_sample(
         svp_store_release_exclusive(client_get_svp_store(client), sample->out->context.svp.buffer, out_svp,
                 caller_uuid);
 #endif // ENABLE_SVP
-    if (cipher != NULL)
-        cipher_store_release_exclusive(cipher_store, sample->context, cipher, caller_uuid);
 
     return status;
 }
