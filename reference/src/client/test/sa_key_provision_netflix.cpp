@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2024 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -102,7 +102,8 @@ namespace {
         nflxProvision->hmacKeyLength = hmac_key_container.size();
         nflxProvision->wrappingKey = (void*)wrapping_key_container.data();
         nflxProvision->wrappingKeyLength = wrapping_key_container.size();
-        nflxProvision->esnContainer = (void*)(random(SYM_256_KEY_SIZE)).data();
+        std::vector<uint8_t> esn = random(SYM_256_KEY_SIZE);
+        nflxProvision->esnContainer = esn.data();
         nflxProvision->esnContainerLength = SYM_256_KEY_SIZE;
 
         INFO("encryption length : %d", nflxProvision->encryptionKeyLength);
@@ -188,7 +189,8 @@ namespace {
         nflxProvision->hmacKeyLength = hmac_key_container.size();
         nflxProvision->wrappingKey = (void*)wrapping_key_container.data();
         nflxProvision->wrappingKeyLength = wrapping_key_container.size();
-        nflxProvision->esnContainer = (void*)(random(SYM_256_KEY_SIZE)).data();
+        std::vector<uint8_t> esn = random(SYM_256_KEY_SIZE);
+        nflxProvision->esnContainer = esn.data();
         nflxProvision->esnContainerLength = SYM_256_KEY_SIZE;
 
         INFO("encryption length : %d", nflxProvision->encryptionKeyLength);
@@ -275,7 +277,8 @@ namespace {
         nflxProvision->hmacKeyLength = hmac_key_container.size() >> 1;
         nflxProvision->wrappingKey = (void*)wrapping_key_container.data();
         nflxProvision->wrappingKeyLength = wrapping_key_container.size() >> 1;
-        nflxProvision->esnContainer = (void*)(random(SYM_256_KEY_SIZE)).data();
+        std::vector<uint8_t> esn = random(SYM_256_KEY_SIZE);
+        nflxProvision->esnContainer = esn.data();
         nflxProvision->esnContainerLength = SYM_256_KEY_SIZE;
 
         INFO("encryption length : %d", nflxProvision->encryptionKeyLength);
@@ -360,7 +363,8 @@ namespace {
         nflxProvision->hmacKeyLength = hmac_key_container.size();
         nflxProvision->wrappingKey = (void*)wrapping_key_container.data();
         nflxProvision->wrappingKeyLength = wrapping_key_container.size();
-        nflxProvision->esnContainer = (void*)(random(SYM_256_KEY_SIZE)).data();
+        std::vector<uint8_t> esn = random(SYM_256_KEY_SIZE);
+        nflxProvision->esnContainer = esn.data();
         nflxProvision->esnContainerLength = SYM_256_KEY_SIZE;
 
         INFO("encryption length : %d", nflxProvision->encryptionKeyLength);
@@ -448,7 +452,8 @@ namespace {
         nflxProvision->hmacKeyLength = hmac_key_container.size();
         nflxProvision->wrappingKey = (void*)wrapping_key_container.data();
         nflxProvision->wrappingKeyLength = wrapping_key_container.size();
-        nflxProvision->esnContainer = (void*)(random(SYM_256_KEY_SIZE)).data();
+        std::vector<uint8_t> esn = random(SYM_256_KEY_SIZE);
+        nflxProvision->esnContainer = esn.data();
         nflxProvision->esnContainerLength = SYM_256_KEY_SIZE;
 
         INFO("encryption length : %d", nflxProvision->encryptionKeyLength);
@@ -490,7 +495,7 @@ namespace {
 	createParameters(parameters,SA_SPECIFICATION_MAJOR);
 
         sa_status status = sa_key_provision_ta(NETFLIX_PROVISIONING,
-          nflxProvision, sizeof(nflxProvision), parameters);
+          nflxProvision, sizeof(*nflxProvision), parameters);
         ASSERT_EQ(status, SA_STATUS_OK);
 
         if (nullptr != nflxProvision->encryptionKey){

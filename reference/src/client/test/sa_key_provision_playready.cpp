@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2024 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -284,7 +284,7 @@ namespace {
      ASSERT_NE(nullptr, parameters);
      createParameters(parameters,SA_SPECIFICATION_MAJOR);
      sa_status status = sa_key_provision_ta(PLAYREADY_MODEL_PROVISIONING,
-        prProvision, sizeof(prProvision), parameters);
+        prProvision, sizeof(*prProvision), parameters);
      ASSERT_EQ(status, SA_STATUS_OK);
 
      if (nullptr != prProvision->privateKey){
