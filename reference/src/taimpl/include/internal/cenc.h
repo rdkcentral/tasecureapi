@@ -1,5 +1,5 @@
 /*
- * Copyright 2022-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2022-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -46,15 +46,15 @@ size_t cenc_get_required_length(
  * media file format files specification.
  *
  * @param[in/out] sample the structure containing the parameters of the sample.
+ * @param[in] cipher the cipher of the sample, acquired exclusively and verified by the caller.
  * @param[in] client the client store.
- * @param[in] cipher_store the cipher stored.
  * @param[in] caller_uuid the UUID of the caller.
  * @return the status of the operation.
  */
 sa_status cenc_process_sample(
         sa_sample* sample,
+        cipher_t* cipher,
         client_t* client,
-        cipher_store_t* cipher_store,
         const sa_uuid* caller_uuid);
 
 #endif // CENC_H

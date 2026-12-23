@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2025 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,11 +21,7 @@
 #include "common.h"
 #include "log.h"
 #include "rights.h"
-static sa_status verify_sample(
-        sa_sample* sample,
-        client_t* client,
-        cipher_store_t* cipher_store,
-        const sa_uuid* caller_uuid) {
+static sa_status verify_sample_parameters(const sa_sample* sample) {
 
     if (sample->iv == NULL) {
         ERROR("NULL iv");
@@ -62,18 +58,19 @@ static sa_status verify_sample(
         return SA_STATUS_INVALID_PARAMETER;
     }
 
+    return SA_STATUS_OK;
+}
+
+static sa_status verify_sample(
+        sa_sample* sample,
+        cipher_t* cipher,
+        client_t* client,
+        const sa_uuid* caller_uuid) {
+
     sa_status status;
-    cipher_t* cipher = NULL;
     svp_t* out_svp = NULL;
     svp_t* in_svp = NULL;
     do {
-        status = cipher_store_acquire_exclusive(&cipher, cipher_store, sample->context, caller_uuid);
-        if (status != SA_STATUS_OK) {
-            ERROR("cipher_store_acquire_exclusive failed");
-            status = SA_STATUS_INVALID_PARAMETER;
-            break;
-        }
-
         sa_cipher_mode cipher_mode = cipher_get_mode(cipher);
         if (cipher_mode != SA_CIPHER_MODE_DECRYPT) {
             ERROR("cipher mode not decrypt");
@@ -168,9 +165,40 @@ static sa_status verify_sample(
         svp_store_release_exclusive(client_get_svp_store(client), sample->out->context.svp.buffer, out_svp,
                 caller_uuid);
 #endif // ENABLE_SVP
-    if (cipher != NULL)
-        cipher_store_release_exclusive(cipher_store, sample->context, cipher, caller_uuid);
 
+    return status;
+}
+
+static sa_status process_sample(
+        sa_sample* sample,
+        client_t* client,
+        cipher_store_t* cipher_store,
+        const sa_uuid* caller_uuid) {
+
+    sa_status status = verify_sample_parameters(sample);
+    if (status != SA_STATUS_OK) {
+        ERROR("verify_sample_parameters failed");
+        return status;
+    }
+
+    cipher_t* cipher = NULL;
+    status = cipher_store_acquire_exclusive(&cipher, cipher_store, sample->context, caller_uuid);
+    if (status != SA_STATUS_OK) {
+        ERROR("cipher_store_acquire_exclusive failed");
+        return SA_STATUS_INVALID_PARAMETER;
+    }
+
+    status = verify_sample(sample, cipher, client, caller_uuid);
+    if (status != SA_STATUS_OK) {
+        ERROR("verify_sample failed");
+    } else {
+        status = cenc_process_sample(sample, cipher, client, caller_uuid);
+        if (status != SA_STATUS_OK) {
+            ERROR("cenc_process_sample failed");
+        }
+    }
+
+    cipher_store_release_exclusive(cipher_store, sample->context, cipher, caller_uuid);
     return status;
 }
 
@@ -204,17 +232,11 @@ sa_status ta_sa_process_common_encryption(
         cipher_store = client_get_cipher_store(client);
 
         for (size_t i = 0; status == SA_STATUS_OK && i < samples_length; i++) {
-            status = verify_sample(&samples[i], client, cipher_store, caller_uuid);
-            if (status != SA_STATUS_OK) {
-                ERROR("verify_sample failed");
-            }
+            status = process_sample(&samples[i], client, cipher_store, caller_uuid);
         }
 
-        for (size_t i = 0; status == SA_STATUS_OK && i < samples_length; i++) {
-            status = cenc_process_sample(&samples[i], client, cipher_store, caller_uuid);
-            if (status != SA_STATUS_OK) {
-                ERROR("cenc_process_sample failed");
-            }
+        if (status != SA_STATUS_OK) {
+            ERROR("process_sample failed");
         }
     } while (false);
 
