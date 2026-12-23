@@ -219,6 +219,7 @@ if (BUILD_TESTS)
     set(TAIMPLTEST_SOURCES
             test/environment.cpp
             test/ta_test_helpers.cpp
+            test/cipher_store.cpp
             test/json.cpp
             test/object_store.cpp
             test/rights.cpp

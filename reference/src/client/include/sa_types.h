@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2025 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -731,6 +731,11 @@ typedef struct {
 } sa_cipher_parameters_chacha20_poly1305;
 
 /**
+ * The maximum length of the label in RSA OAEP cipher parameters.
+ */
+#define RSA_OAEP_MAX_LABEL_LENGTH 1024
+
+/**
  * Cipher parameters for SA_CIPHER_ALGORITHM_RSA_OAEP.
  */
 typedef struct {
@@ -740,7 +745,7 @@ typedef struct {
     sa_digest_algorithm mgf1_digest_algorithm;
     /** Label. May be NULL */
     void* label;
-    /** Label length. 0 if label is NULL. */
+    /** Label length. 0 if label is NULL. At most RSA_OAEP_MAX_LABEL_LENGTH. */
     size_t label_length;
 } sa_cipher_parameters_rsa_oaep;
 
@@ -855,7 +860,7 @@ typedef struct {
     sa_digest_algorithm mgf1_digest_algorithm;
     /** Label. May be NULL */
     void* label;
-    /** Label length. 0 if label is NULL. */
+    /** Label length. 0 if label is NULL. At most RSA_OAEP_MAX_LABEL_LENGTH. */
     size_t label_length;
 } sa_unwrap_parameters_rsa_oaep;
 

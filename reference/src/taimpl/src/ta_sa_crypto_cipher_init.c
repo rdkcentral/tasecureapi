@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -705,7 +705,7 @@ static sa_status ta_sa_crypto_cipher_init_rsa_pkcs1v15(
 
         cipher_store_t* cipher_store = client_get_cipher_store(client);
         status = cipher_store_add_asymmetric_key(context, cipher_store, SA_CIPHER_ALGORITHM_RSA_PKCS1V15, cipher_mode,
-                stored_key, caller_uuid);
+                stored_key, NULL, caller_uuid);
         if (status != SA_STATUS_OK) {
             ERROR("cipher_store_add_asymmetric_key failed");
             break;
@@ -739,7 +739,8 @@ static sa_status ta_sa_crypto_cipher_init_rsa_oaep(
         return SA_STATUS_NULL_PARAMETER;
     }
 
-    if (parameters->label == NULL && parameters->label_length != 0) {
+    if ((parameters->label == NULL && parameters->label_length != 0) ||
+            parameters->label_length > RSA_OAEP_MAX_LABEL_LENGTH) {
         ERROR("Invalid label_length");
         return SA_STATUS_INVALID_PARAMETER;
     }
@@ -771,8 +772,6 @@ static sa_status ta_sa_crypto_cipher_init_rsa_oaep(
     }
 
     sa_status status;
-    cipher_store_t* cipher_store = client_get_cipher_store(client);
-    cipher_t* cipher = NULL;
     do {
         status = rsa_verify_cipher(SA_CIPHER_ALGORITHM_RSA_OAEP, cipher_mode, parameters, stored_key);
         if (status != SA_STATUS_OK) {
@@ -780,29 +779,14 @@ static sa_status ta_sa_crypto_cipher_init_rsa_oaep(
             break;
         }
 
+        cipher_store_t* cipher_store = client_get_cipher_store(client);
         status = cipher_store_add_asymmetric_key(context, cipher_store, SA_CIPHER_ALGORITHM_RSA_OAEP, cipher_mode,
-                stored_key, caller_uuid);
+                stored_key, parameters, caller_uuid);
         if (status != SA_STATUS_OK) {
             ERROR("cipher_store_add_asymmetric_key failed");
             break;
         }
-
-        status = cipher_store_acquire_exclusive(&cipher, cipher_store, *context, caller_uuid);
-        if (status != SA_STATUS_OK) {
-            ERROR("cipher_store_acquire_exclusive failed");
-            break;
-        }
-
-        status = cipher_set_oaep_parameters(cipher, parameters->digest_algorithm, parameters->mgf1_digest_algorithm,
-                parameters->label, parameters->label_length);
-        if (status != SA_STATUS_OK) {
-            ERROR("cipher_set_oaep_parameters failed");
-            break;
-        }
     } while (false);
-
-    if (cipher != NULL)
-        cipher_store_release_exclusive(cipher_store, *context, cipher, caller_uuid);
 
     return status;
 }
@@ -861,7 +845,7 @@ static sa_status ta_sa_crypto_cipher_init_ec(
 
         cipher_store_t* cipher_store = client_get_cipher_store(client);
         status = cipher_store_add_asymmetric_key(context, cipher_store, SA_CIPHER_ALGORITHM_EC_ELGAMAL, cipher_mode,
-                stored_key, caller_uuid);
+                stored_key, NULL, caller_uuid);
         if (status != SA_STATUS_OK) {
             ERROR("cipher_store_add_asymmetric_key failed");
             break;

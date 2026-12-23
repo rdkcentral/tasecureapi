@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -370,6 +370,12 @@ sa_status sa_key_unwrap(
                     continue; // NOLINT
                 }
 
+                if (parameters_rsa_oaep->label_length > RSA_OAEP_MAX_LABEL_LENGTH) {
+                    ERROR("Invalid label_length");
+                    status = SA_STATUS_INVALID_PARAMETER;
+                    continue; // NOLINT
+                }
+
                 CREATE_COMMAND(sa_unwrap_parameters_rsa_oaep_s, param2);
                 sa_unwrap_parameters_rsa_oaep_s* parameters_rsa_oaep_s = (sa_unwrap_parameters_rsa_oaep_s*) param2;
                 parameters_rsa_oaep_s->digest_algorithm = parameters_rsa_oaep->digest_algorithm;
@@ -377,7 +383,7 @@ sa_status sa_key_unwrap(
 
                 param2_size = sizeof(sa_unwrap_parameters_rsa_oaep_s);
                 param2_type = TA_PARAM_IN;
-                if (parameters_rsa_oaep->label != NULL) {
+                if (parameters_rsa_oaep->label != NULL && parameters_rsa_oaep->label_length > 0) {
                     CREATE_PARAM(param3, (void*) parameters_rsa_oaep->label, parameters_rsa_oaep->label_length);
                     param3_size = parameters_rsa_oaep->label_length;
                     param3_type = TA_PARAM_IN;
