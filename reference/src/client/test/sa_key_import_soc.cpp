@@ -364,6 +364,27 @@ namespace {
         }
     }
 
+    // A random MAC of the right length fails the GCM check with SA_STATUS_INTERNAL_ERROR. Any other length must be
+    // rejected before the GCM check, so a truncated tag cannot be brute forced.
+    TEST_F(SaKeyImportSocTest, invalidMacLength) {
+        auto iv = random(GCM_IV_LENGTH);
+        auto c1 = random(AES_BLOCK_SIZE);
+        auto c2 = random(AES_BLOCK_SIZE);
+        auto c3 = random(AES_BLOCK_SIZE);
+
+        for (size_t const mac_size : std::vector<size_t>{3, 12, AES_BLOCK_SIZE - 1, AES_BLOCK_SIZE + 1, 32}) {
+            SCOPED_TRACE(mac_size);
+            std::string const container = generate_raw_container(b64_encode(iv.data(), iv.size(), false),
+                    b64_encode(c1.data(), c1.size(), false), b64_encode(c2.data(), c2.size(), false),
+                    b64_encode(c3.data(), c3.size(), false), "AES-128", mac_size);
+
+            auto key = create_uninitialized_sa_key();
+            sa_status const status = sa_key_import(key.get(), SA_KEY_FORMAT_SOC, container.data(), container.size(),
+                    nullptr);
+            ASSERT_EQ(status, SA_STATUS_INVALID_KEY_FORMAT);
+        }
+    }
+
     TEST_F(SaKeyImportSocTest, undersizedIv) {
         auto iv = random(8);
         auto c1 = random(AES_BLOCK_SIZE);

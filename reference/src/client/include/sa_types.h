@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2025 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -694,7 +694,7 @@ typedef struct {
 typedef struct {
     /** Initialization vector. */
     const void* iv;
-    /** Length of initialization vector in bytes. Has to be equal to 16. */
+    /** Length of initialization vector in bytes. Has to be equal to 12. */
     size_t iv_length;
     /** Additional authenticated data. */
     const void* aad;
@@ -801,7 +801,7 @@ typedef struct {
 typedef struct {
     /** Initialization vector. */
     const void* iv;
-    /** Length of initialization vector in bytes. Has to be equal to 16. */
+    /** Length of initialization vector in bytes. Has to be equal to 12. */
     size_t iv_length;
     /** Additional authenticated data. */
     const void* aad;
@@ -809,7 +809,7 @@ typedef struct {
     size_t aad_length;
     /** Authentication tag. */
     const void* tag;
-    /** Authentication tag length in bytes. */
+    /** Authentication tag length in bytes. Has to be equal to 16. */
     size_t tag_length;
 } sa_unwrap_parameters_aes_gcm;
 

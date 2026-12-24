@@ -194,7 +194,8 @@ protected:
             const std::string& c1_b64,
             const std::string& c2_b64,
             const std::string& c3_b64,
-            const std::string& key_type = "AES-128");
+            const std::string& key_type = "AES-128",
+            size_t mac_length = MAX_GCM_TAG_LENGTH);
 
     static sa_status import_key(
             sa_key* key,

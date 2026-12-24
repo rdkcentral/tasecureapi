@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2025 Comcast Cable Communications Management, LLC
+ * Copyright 2020-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -534,7 +534,7 @@ sa_status unwrap_aes_gcm_internal(
         return SA_STATUS_NULL_PARAMETER;
     }
 
-    if (tag_length > AES_BLOCK_SIZE) {
+    if (tag_length != AES_BLOCK_SIZE) {
         ERROR("Invalid tag_length");
         return SA_STATUS_INVALID_PARAMETER;
     }
