@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2023 Comcast Cable Communications Management, LLC
+ * Copyright 2019-2026 Comcast Cable Communications Management, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -35,21 +35,16 @@ bool pad_check_pkcs7(
     }
 
     const uint8_t* ptr = (const uint8_t*) block;
-    *pad_value = ptr[15];
+    const uint8_t pad = ptr[AES_BLOCK_SIZE - 1];
+    *pad_value = pad;
 
-    if (*pad_value < 1 || *pad_value > AES_BLOCK_SIZE) {
-        ERROR("Invalid pad value encountered");
-        return false;
+    // Constant time: check all bytes and use '|' and '&' so there is no early exit.
+    bool invalid = (pad < 1) | (pad > AES_BLOCK_SIZE);
+    for (size_t i = 0; i < AES_BLOCK_SIZE; ++i) {
+        invalid |= (i >= (size_t) (AES_BLOCK_SIZE - pad)) & (ptr[i] != pad);
     }
 
-    for (size_t i = (AES_BLOCK_SIZE - *pad_value); i < AES_BLOCK_SIZE; ++i) {
-        if (ptr[i] != *pad_value) {
-            ERROR("Missing pad value");
-            return false;
-        }
-    }
-
-    return true;
+    return !invalid;
 }
 
 bool pad_apply_pkcs7(
